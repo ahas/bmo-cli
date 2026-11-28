@@ -5,9 +5,11 @@
 install = 1
 
 [[needs]]
+build = true
 program = "cargo"
 what = "Rust's Cargo, which a deployment builds the `bmo` binary with (edition 2024, so Rust 1.85 or later): `curl https://sh.rustup.rs -sSf | sh`."
 
 [[needs]]
+build = true
 program = "cc"
 what = "A C toolchain, whose linker Cargo links the binary with: the `build-essential` package."
