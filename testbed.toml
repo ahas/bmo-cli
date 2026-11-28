@@ -41,3 +41,7 @@ set -eu
 mkdir -p "$HOME/.local/bin"
 ln -sfn "$HOME/.local/share/bmo-cli/deploy/bin/bmo" "$HOME/.local/bin/bmo"
 '''
+
+# The release a person's machine runs, packed as an artifact (bmo-testbed's docs/artifacts.md): the binary and the
+# declarations, every artifact's own; nothing more.
+[artifact]
