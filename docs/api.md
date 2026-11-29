@@ -141,6 +141,8 @@ route. `use` calls each across that published contract and reads nothing else of
   `env/pocket.env` names, else 3290.
 - **The token is the caller's own tool session's,** `BMO_MCP_TOKEN`, so the call is made under the caller's own
   record, its capabilities and grants.
+- **Every variable `use` reads is read trimmed,** and one set blank counts as not set, so a blank `BMO_MCP_TOKEN`
+  is no token.
 - **A manual is read with no session.** Where no token is set, `--tools` and `--describe` ask the toolbook with no
   token at all, and the tool host answers them from the whole catalogue it serves: every tool of every namespace
   it holds, filtered by no record and no organisation's withheld apps, and no account's personal tool. So anyone

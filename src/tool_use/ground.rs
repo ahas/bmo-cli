@@ -11,9 +11,12 @@ pub fn data_root() -> PathBuf {
   }
 }
 
-/// A variable of the environment, where it is set and not empty.
+/// A variable of the environment, trimmed, where it is set and not blank.
 pub fn variable(name: &str) -> Option<String> {
-  std::env::var(name).ok().filter(|value| !value.is_empty())
+  std::env::var(name)
+    .ok()
+    .map(|value| value.trim().to_owned())
+    .filter(|value| !value.is_empty())
 }
 
 /// A variable of the environment, else the value the env file `file` under `root` gives it.

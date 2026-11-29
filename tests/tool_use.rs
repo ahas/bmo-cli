@@ -786,10 +786,14 @@ fn with_no_session_the_tools_are_listed_from_the_whole_catalogue_and_marked_so()
 fn with_no_session_a_call_is_refused_naming_where_it_is_made_from() {
   let stage = Stage::new();
 
-  for words in [&["use", "web/read"][..], &["use", "web/read", "--async"]] {
-    let output = stage.bmo_with(words, "");
+  for (words, token) in [
+    (&["use", "web/read"][..], ""),
+    (&["use", "web/read", "--async"], ""),
+    (&["use", "web/read"], " \t "),
+  ] {
+    let output = stage.bmo_with(words, token);
 
-    assert_eq!(output.status.code(), Some(2), "{words:?}");
+    assert_eq!(output.status.code(), Some(2), "{words:?} {token:?}");
     assert_eq!(
       errors(&output),
       "bmo: use: `web/read` was not called: a tool is called from an agent's session, and this shell holds none \
