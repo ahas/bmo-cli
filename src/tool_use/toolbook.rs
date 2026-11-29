@@ -44,27 +44,44 @@ pub struct Listed {
   pub summary: String,
 }
 
-/// The toolbook of the caller's tool session.
+/// The tools `list` answers, and whether the host read them with no session, from its whole catalogue.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Listing {
+  pub items: Vec<Listed>,
+  pub sessionless: bool,
+}
+
+/// The toolbook the caller reaches: under its own tool session where it holds one, else read with no session.
 pub struct Toolbook {
   url: String,
-  token: String,
+  token: Option<String>,
   agent: ureq::Agent,
 }
 
 impl Toolbook {
-  /// The toolbook the caller reaches: its token from `BMO_MCP_TOKEN`, its port from `BMO_MCP_HOST_PORT`, else
-  /// from the data root's `env/pocket.env`, else the default; or why the caller has no token.
-  pub fn found(root: &Path) -> Result<Self, String> {
-    let token = ground::variable("BMO_MCP_TOKEN")
-      .ok_or("the caller's tool session token is needed in BMO_MCP_TOKEN, and none is set")?;
+  /// The toolbook the caller reaches: its token from `BMO_MCP_TOKEN`, none where it is not set, and its port from
+  /// `BMO_MCP_HOST_PORT`, else from the data root's `env/pocket.env`, else the default.
+  pub fn found(root: &Path) -> Self {
     let port = ground::published("BMO_MCP_HOST_PORT", root, "env/pocket.env")
       .unwrap_or_else(|| DEFAULT_PORT.to_owned());
     let agent = ureq::Agent::config_builder().http_status_as_error(false).build().into();
 
-    Ok(Self {
+    Self {
       url: format!("http://127.0.0.1:{port}/mcp/toolbook"),
-      token,
+      token: ground::variable("BMO_MCP_TOKEN"),
       agent,
+    }
+  }
+
+  /// Why `tool` is not called from here, where the caller holds no tool session: a tool is called from an
+  /// agent's session, and a shell with none reads its manual alone.
+  pub fn uncallable(&self, tool: &str) -> Option<String> {
+    self.token.is_none().then(|| {
+      format!(
+        "`{tool}` was not called: a tool is called from an agent's session, and this shell holds none \
+         (BMO_MCP_TOKEN is not set); read it here with `bmo use {tool} --describe`, and call it from an agent's \
+         session"
+      )
     })
   }
 
@@ -89,7 +106,7 @@ impl Toolbook {
   }
 
   /// The tools `list` answers, narrowed by `query` where one is given, read by its structured content.
-  pub fn list(&self, query: Option<&str>) -> Result<Vec<Listed>, Refusal> {
+  pub fn list(&self, query: Option<&str>) -> Result<Listing, Refusal> {
     let asked = query.map_or_else(|| json!({}), |query| json!({ "query": query }));
     let result = self.ask("list", asked)?;
 
@@ -98,8 +115,7 @@ impl Toolbook {
     }
 
     let unread = || Refusal::new("unread", "list answered no items a program reads");
-
-    result["structuredContent"]["items"]
+    let items = result["structuredContent"]["items"]
       .as_array()
       .ok_or_else(unread)?
       .iter()
@@ -111,7 +127,12 @@ impl Toolbook {
         })
       })
       .collect::<Option<Vec<Listed>>>()
-      .ok_or_else(unread)
+      .ok_or_else(unread)?;
+
+    Ok(Listing {
+      items,
+      sessionless: sessionless(&result["structuredContent"]),
+    })
   }
 
   /// `tool` called through `reached_by` with `arguments`: the tool's result as the host answered it, a result
@@ -133,15 +154,15 @@ impl Toolbook {
       "method": "tools/call",
       "params": { "name": name, "arguments": arguments },
     });
-    let mut response = self
-      .agent
-      .post(&self.url)
-      .header("Authorization", format!("Bearer {}", self.token))
-      .header("Accept", "application/json, text/event-stream")
-      .send_json(&request)
-      .map_err(|why| {
-        Refusal::new("unreachable", format!("the tool host at {} is out of reach: {why}", self.url))
-      })?;
+    let mut asked = self.agent.post(&self.url).header("Accept", "application/json, text/event-stream");
+
+    if let Some(token) = &self.token {
+      asked = asked.header("Authorization", format!("Bearer {token}"));
+    }
+
+    let mut response = asked.send_json(&request).map_err(|why| {
+      Refusal::new("unreachable", format!("the tool host at {} is out of reach: {why}", self.url))
+    })?;
     let status = response.status();
     let body: Value = response.body_mut().with_config().limit(u64::MAX).read_json().map_err(|why| {
       Refusal::new("unread", format!("the tool host answered {status} with no JSON: {why}"))
@@ -165,6 +186,15 @@ impl Toolbook {
 
     Ok(body.get("result").cloned().unwrap_or(Value::Null))
   }
+}
+
+/// What `use` says of a list or a description the host read with no session.
+pub const SESSIONLESS: &str = "read with no session, from the whole catalogue the tool host serves; a tool is \
+                               called from an agent's session";
+
+/// Whether the host marked an answer's structured content as read with no session.
+pub fn sessionless(shape: &Value) -> bool {
+  shape["sessionless"].as_bool().unwrap_or(false)
 }
 
 // `call` or `act`, where the value names one of them.

@@ -44,7 +44,8 @@ impl StandIn {
 
 /// A tool host whose toolbook holds `web/read` (a read answering text), `web/shape` (a read answering
 /// structured content) and `bmo/say` (an act), lists them, narrowed by a query naming `say`, and refuses every
-/// other tool and every other token.
+/// other tool and every other token. A request with no token is read with no session: listed and described as
+/// one with the token is, marked so, and refused every call.
 pub fn tool_host() -> StandIn {
   serve(|sent| match (sent.method.as_str(), sent.path.as_str()) {
     // A host older than the calls face answers no route there.
@@ -89,6 +90,10 @@ pub fn tool_host_with_calls() -> StandIn {
 
 // The toolbook's own answer to a request on the tools face.
 fn toolbook_answer(sent: &Sent) -> (u16, Value) {
+  if sent.bearer.is_empty() {
+    return sessionless_answer(sent);
+  }
+
   if sent.bearer != format!("Bearer {SESSION_TOKEN}") {
     return (401, json!({ "code": "unauthorized", "error": "the token names no session" }));
   }
@@ -141,6 +146,24 @@ fn toolbook_answer(sent: &Sent) -> (u16, Value) {
   };
 
   (200, json!({ "jsonrpc": "2.0", "id": sent.body["id"], "result": result }))
+}
+
+// The toolbook's answer to a request with no token: a list or a description marked as read with no session, and
+// every call refused.
+fn sessionless_answer(sent: &Sent) -> (u16, Value) {
+  let mut answered = toolbook_answer(&Sent {
+    bearer: format!("Bearer {SESSION_TOKEN}"),
+    ..sent.clone()
+  });
+  let result = &mut answered.1["result"];
+
+  if matches!(sent.body["params"]["name"].as_str(), Some("call" | "act")) {
+    *result = failed("ERROR: a tool is called from an agent's session");
+  } else if result["isError"] == false {
+    result["structuredContent"]["sessionless"] = json!(true);
+  }
+
+  answered
 }
 
 /// A receiver that queues every instruction it is sent with its token as instruction 7.

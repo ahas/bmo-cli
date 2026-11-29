@@ -127,8 +127,8 @@ route. `use` calls each across that published contract and reads nothing else of
 |---|---|
 | `bmo use <tool> [--sync] [--arg <key>=<value>]… [--json <object>]` | calls the tool and waits for its answer |
 | `bmo use <tool> --async [--memory <words>] [--room <room>] [--agent <name>] [--arg …]… [--json …]` | asks the tool host to run the call and answers its id |
-| `bmo use --tools [--query <words>]` | the tools `use` reaches, one a line |
-| `bmo use <tool> --describe` | the tool as the host describes it, as text to read; with `--raw`, as JSON |
+| `bmo use --tools [--query <words>]` | the tools `use` reaches, one a line; with no session, every tool the host serves |
+| `bmo use <tool> --describe` | the tool as the host describes it, as text to read; with `--raw`, as JSON; with or without a session |
 | `bmo use --list` | every call kept, one a line |
 | `bmo use --status <id>` | one call, as JSON |
 | `bmo use --help` | the verb's usage |
@@ -140,7 +140,16 @@ route. `use` calls each across that published contract and reads nothing else of
   every request one `tools/call` standing alone. The port is `BMO_MCP_HOST_PORT`, else the one the data root's
   `env/pocket.env` names, else 3290.
 - **The token is the caller's own tool session's,** `BMO_MCP_TOKEN`, so the call is made under the caller's own
-  record, its capabilities and grants. Where none is set, `use` says so and ends with 2.
+  record, its capabilities and grants.
+- **A manual is read with no session.** Where no token is set, `--tools` and `--describe` ask the toolbook with no
+  token at all, and the tool host answers them from the whole catalogue it serves: every tool of every namespace
+  it holds, filtered by no record and no organisation's withheld apps, and no account's personal tool. So anyone
+  on the machine reads a tool's manual from a plain shell. Each such answer is marked as read with no session
+  (「Finding a tool」).
+- **A call is made from an agent's session.** Where no token is set, a call of a tool, synchronous or `--async`, is
+  refused before the host is asked: `use` says on standard error that a tool is called from an agent's session and
+  that the shell holds none in `BMO_MCP_TOKEN`, names `bmo use <tool> --describe` as what it can read here and the
+  agent's session as where the call is made, and ends with 2.
 - **The data root** is `BMO_DATA_DIR`, else `.local/share/bmo/data` in the home directory.
 - **The tool is resolved first with `describe`,** read by its structured content alone: `reachedBy` names which of
   `call` and `act` reaches it and `input` is its input schema. A tool that only reads is called with `call`, one
@@ -154,6 +163,9 @@ route. `use` calls each across that published contract and reads nothing else of
   their own names, as the tool host states it; a tool the session is shown by its own name is called through `use`
   as well, by its full name. Where none is listed, `use` says so on standard error and ends with 0. A refusal of
   the list is said as a call's is (「The answer」), the tool named `list`.
+- **A list read with no session,** which the host marks so, is every tool the host serves, and `use` says on
+  standard error that it was read with no session from the whole catalogue and that a tool is called from an
+  agent's session; the lines on standard output are as above.
 - **`<tool> --describe` asks the toolbook's `describe`** and writes it as text to read: the tool's name and which
   of `call` and `act` reaches it, its description, its manual as written, each argument on a line of its own (its
   type, whether it is required, its description, its values and its default), the shape of its answer where it
@@ -161,6 +173,9 @@ route. `use` calls each across that published contract and reads nothing else of
   `--raw` it writes the structured content as one JSON object instead: the tool in the shape the tool host answers
   a tool in, whose `description`, `manual`, `input`, `output`, `hints` and `reachedBy` say the same. An unknown
   tool is refused as a call of it is.
+- **A tool described with no session,** which the host marks so, ends its text with a line saying it was read with
+  no session from the whole catalogue and that a call of it is made from an agent's session; with `--raw`, its
+  object carries the host's `sessionless: true`.
 
 ### The arguments
 
@@ -182,7 +197,7 @@ route. `use` calls each across that published contract and reads nothing else of
   - a host out of reach, by the code `unreachable`;
   - a `describe` or `list` answer without the structured content stated above, by the code `unread`.
 - **Exit codes:** 0 where the tool, or the toolbook asked by `--tools` or `--describe`, answered, 1 where the call
-  was refused, 2 where the words or the token could not be read.
+  was refused, 2 where the words could not be read or a call was asked with no token.
 
 ### Asynchronous: the tool host keeps the call
 

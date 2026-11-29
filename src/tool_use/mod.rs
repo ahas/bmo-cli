@@ -120,10 +120,12 @@ pub fn run(words: &[OsString], via: Option<&str>) -> ExitCode {
   }
 
   let tool = line.tool.clone().unwrap_or_default();
-  let book = match Toolbook::found(&root) {
-    Ok(book) => book,
-    Err(why) => return unread(&why),
-  };
+  let book = Toolbook::found(&root);
+
+  if let Some(why) = book.uncallable(&tool).filter(|_| !line.describe) {
+    return unread(&why);
+  }
+
   let described = match book.describe(&tool) {
     Ok(described) => described,
     Err(refusal) => return refused(&tool, &refusal),
@@ -331,12 +333,16 @@ fn ran(root: &Path, records: &Path, id: &str) -> ExitCode {
     return unread(&format!("no record of `{id}` stands"));
   };
   let place = record::place(records, id);
-  let outcome = Toolbook::found(root)
-    .map_err(|why| Refusal {
-      code: "unauthorized".to_owned(),
-      why,
+  let book = Toolbook::found(root);
+  let outcome = book
+    .uncallable(&request.tool)
+    .map_or(Ok(()), |why| {
+      Err(Refusal {
+        code: "unauthorized".to_owned(),
+        why,
+      })
     })
-    .and_then(|book| book.call(&request.tool, &request.reached_by, request.arguments.clone()))
+    .and_then(|()| book.call(&request.tool, &request.reached_by, request.arguments.clone()))
     .and_then(|result| toolbook::refusal_of(&result).map_or(Ok(result), Err));
   let answer = match &outcome {
     Ok(result) => result.clone(),
@@ -542,13 +548,24 @@ fn kept_end(records: &Path, id: &str, end: &End) {
 
 // The tools the toolbook lists, one a line: the full name, the proxy reaching it and its first sentence.
 fn tools(root: &Path, query: Option<&str>) -> ExitCode {
-  let book = match Toolbook::found(root) {
-    Ok(book) => book,
-    Err(why) => return unread(&why),
-  };
+  let book = Toolbook::found(root);
 
   match book.list(query) {
-    Ok(listed) if listed.is_empty() => {
+    Ok(listing) => {
+      if listing.sessionless {
+        eprintln!("bmo: use: {}", toolbook::SESSIONLESS);
+      }
+
+      listed_tools(&listing.items, query)
+    }
+    Err(refusal) => refused("list", &refusal),
+  }
+}
+
+// The tools listed, one a line, or that none is.
+fn listed_tools(listed: &[toolbook::Listed], query: Option<&str>) -> ExitCode {
+  match listed {
+    [] => {
       eprintln!(
         "bmo: use: no tool is listed{}",
         query.map(|query| format!(" for `{query}`")).unwrap_or_default()
@@ -556,14 +573,13 @@ fn tools(root: &Path, query: Option<&str>) -> ExitCode {
 
       ExitCode::SUCCESS
     }
-    Ok(listed) => {
+    listed => {
       for item in listed {
         println!("{}  {}  {}", item.tool, item.reached_by, item.summary);
       }
 
       ExitCode::SUCCESS
     }
-    Err(refusal) => refused("list", &refusal),
   }
 }
 

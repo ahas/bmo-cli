@@ -213,13 +213,8 @@ fn a_refused_call_ends_with_1_and_says_the_code() {
 }
 
 #[test]
-fn words_or_a_token_that_do_not_read_end_with_2() {
+fn words_that_do_not_read_end_with_2() {
   let stage = Stage::new();
-
-  let no_token = stage.bmo_with(&["use", "web/read"], "");
-
-  assert_eq!(no_token.status.code(), Some(2));
-  assert!(errors(&no_token).contains("BMO_MCP_TOKEN"), "{}", errors(&no_token));
 
   for words in [
     &["use", "web/read", "--arg", "name"][..],
@@ -741,6 +736,71 @@ fn a_tool_described_is_printed_as_text_to_read() {
   assert!(text.contains("- text (string, "), "{text}");
   assert!(text.contains("bmo use bmo/say --json"), "{text}");
   assert!(text.contains("isError"), "{text}");
+}
+
+// "A manual is read with no session" (docs/api.md, 「Reaching the tool host」): with no token, the toolbook is
+// asked with none, and what it marks as read with no session is said so.
+#[test]
+fn with_no_session_a_tool_is_described_from_the_whole_catalogue_and_marked_so() {
+  let stage = Stage::new();
+  let output = stage.bmo_with(&["use", "bmo/say", "--describe"], "");
+
+  assert!(output.status.success(), "{}", errors(&output));
+
+  let text = String::from_utf8(output.stdout).unwrap();
+
+  assert!(text.contains("Manual:\nCall bmo/say well."), "{text}");
+  assert!(
+    text.ends_with(
+      "Note: read with no session, from the whole catalogue the tool host serves; a tool is called from an \
+       agent's session.\n"
+    ),
+    "{text}"
+  );
+  assert_eq!(stage.host.sent()[0].bearer, "");
+
+  let raw = stage.bmo_with(&["use", "bmo/say", "--describe", "--raw"], "");
+  let shape: Value = serde_json::from_slice(&raw.stdout).unwrap();
+
+  assert_eq!((shape["reachedBy"].clone(), shape["sessionless"].clone()), (json!("act"), json!(true)));
+}
+
+#[test]
+fn with_no_session_the_tools_are_listed_from_the_whole_catalogue_and_marked_so() {
+  let stage = Stage::new();
+  let output = stage.bmo_with(&["use", "--tools", "--query", "web"], "");
+
+  assert!(output.status.success(), "{}", errors(&output));
+  assert_eq!(lines(&output), ["web/read  call  Reads a page.", "web/shape  call  Shapes."]);
+  assert_eq!(
+    errors(&output),
+    "bmo: use: read with no session, from the whole catalogue the tool host serves; a tool is called from an \
+     agent's session\n"
+  );
+  assert_eq!(stage.host.sent()[0].bearer, "");
+}
+
+// "A call is made from an agent's session" (docs/api.md, 「Reaching the tool host」): with no token, neither a call
+// nor an asynchronous one asks the host anything or keeps a record, and the refusal names the next step.
+#[test]
+fn with_no_session_a_call_is_refused_naming_where_it_is_made_from() {
+  let stage = Stage::new();
+
+  for words in [&["use", "web/read"][..], &["use", "web/read", "--async"]] {
+    let output = stage.bmo_with(words, "");
+
+    assert_eq!(output.status.code(), Some(2), "{words:?}");
+    assert_eq!(
+      errors(&output),
+      "bmo: use: `web/read` was not called: a tool is called from an agent's session, and this shell holds none \
+       (BMO_MCP_TOKEN is not set); read it here with `bmo use web/read --describe`, and call it from an agent's \
+       session\n"
+    );
+    assert!(output.stdout.is_empty(), "{words:?}");
+  }
+
+  assert!(stage.host.sent().is_empty());
+  assert!(!stage.records().exists());
 }
 
 #[test]

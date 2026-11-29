@@ -57,7 +57,8 @@ fn argument_lines(input: &Value) -> Vec<String> {
 }
 
 /// The tool the host described, as text: its name and how it is reached, its description, its manual, its
-/// arguments, the shape of its answer where it names one, and a call of it written out.
+/// arguments, the shape of its answer where it names one, a call of it written out, and, where the host read it
+/// with no session, a line saying so.
 pub fn text(tool: &str, shape: &Value) -> String {
   let field =
     |name: &str| shape.get(name).and_then(Value::as_str).map(str::trim).filter(|text| !text.is_empty());
@@ -90,6 +91,10 @@ pub fn text(tool: &str, shape: &Value) -> String {
   parts.push(format!(
     "Call it: bmo use {tool} --json '{{...}}' (or --arg <key>=<value> per argument). An answer with isError true is a refusal; read its words for what to do next."
   ));
+
+  if super::toolbook::sessionless(shape) {
+    parts.push(format!("Note: {}.", super::toolbook::SESSIONLESS));
+  }
 
   parts.join("\n\n") + "\n"
 }
