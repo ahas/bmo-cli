@@ -64,7 +64,7 @@ impl Toolbook {
   pub fn found(root: &Path) -> Self {
     let port = ground::published("BMO_MCP_HOST_PORT", root, "env/pocket.env")
       .unwrap_or_else(|| DEFAULT_PORT.to_owned());
-    let agent = ureq::Agent::config_builder().http_status_as_error(false).build().into();
+    let agent = super::road::agent(ureq::Agent::config_builder().http_status_as_error(false));
 
     Self {
       url: format!("http://127.0.0.1:{port}/mcp/toolbook"),

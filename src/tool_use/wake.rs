@@ -147,11 +147,9 @@ pub fn send(root: &Path, body: &Value, try_for: Duration) -> Result<i64, String>
     .ok_or("no receiver address: RECEIVER_ADDRESS is set nowhere")?;
   let token = ground::published("RECEIVER_TOKEN", root, "env/receiver.env")
     .ok_or("no receiver token: RECEIVER_TOKEN is set nowhere")?;
-  let agent: ureq::Agent = ureq::Agent::config_builder()
-    .http_status_as_error(false)
-    .timeout_global(Some(try_for))
-    .build()
-    .into();
+  let agent = super::road::agent(
+    ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(try_for)),
+  );
   let url = format!("{}/instructions", address.trim_end_matches('/'));
   let mut response = agent
     .post(&url)

@@ -21,7 +21,7 @@ impl Calls {
     let token = ground::variable("BMO_MCP_TOKEN")?;
     let port = ground::published("BMO_MCP_HOST_PORT", root, "env/pocket.env")
       .unwrap_or_else(|| DEFAULT_PORT.to_owned());
-    let agent = ureq::Agent::config_builder().http_status_as_error(false).build().into();
+    let agent = super::road::agent(ureq::Agent::config_builder().http_status_as_error(false));
 
     Some(Self {
       base: format!("http://127.0.0.1:{port}"),
