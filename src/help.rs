@@ -18,8 +18,11 @@ pub fn text(declared: &Declared) -> String {
      use <TOOL>        Calls a hosted tool through the tool host's toolbook (bmo use --help)\n",
   );
 
-  let mut nouns: Vec<(String, &str)> =
-    declared.each().map(|(unit, noun)| (noun.spelled(), unit.name.as_str())).collect();
+  let mut nouns: Vec<(String, &str)> = declared
+    .each()
+    .filter(|(_, noun)| noun.listed())
+    .map(|(unit, noun)| (noun.spelled(), unit.name.as_str()))
+    .collect();
   nouns.sort();
   listed(&mut text, "Nouns", &nouns);
 

@@ -35,6 +35,8 @@ generated client; its fixed API is the command line below.
   marks separated by spaces. A mark `bmo` does not know is passed over.
 - **The mark `home`** says the noun's commands run on the operations machine. Where a run is asked on a work
   node, `bmo` hands such a command to the home bridge (「The home bridge」).
+- **The mark `former`** says the noun is a spelling its unit keeps running by while callers move to another:
+  `bmo` dispatches it as any noun, and neither the help nor the list of nouns some words begin names it.
 - **The word `nouns` is the protocol's own** and is never dispatched.
 - **The word `use` is `bmo`'s own** (「The tool verb」): a unit declaring it as a noun, or a unit command
   `bmo-use`, is never reached by it.
@@ -85,12 +87,12 @@ The words `bmo` is given are read in this order, and the first rule that matches
 | an option before the first word that `bmo` does not read | ``bmo: `<option>` is not an option of bmo; options of a command follow its words`` on standard error | 2 |
 | `bmo use …` | the tool verb's own answer (「The tool verb」) | the verb's |
 
-- **The help** lists the global options and the tool verb, then every noun found, each with the unit command declaring it, then
-  every unit command the git rule reaches.
+- **The help** lists the global options and the tool verb, then every noun found but a `former` one, each with
+  the unit command declaring it, then every unit command the git rule reaches.
 - **The words of a not-served answer** are the words as given, the leading options taken out.
-- **The begun words** are the longest run of leading words that the start of a declared noun spells; the nouns
-  beginning with them are listed in order, each indented, the unit commands aligned in a column after them, as
-  the help lists nouns.
+- **The begun words** are the longest run of leading words that the start of a declared noun other than a
+  `former` one spells; the nouns beginning with them, a `former` one left out, are listed in order, each
+  indented, the unit commands aligned in a column after them, as the help lists nouns.
 
 ## The home bridge
 

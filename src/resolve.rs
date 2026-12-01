@@ -64,8 +64,8 @@ pub fn resolve<'a>(words: &[OsString], declared: &'a Declared) -> Resolution<'a>
   begun(words, declared)
 }
 
-// The longest run of leading words that begins declared nouns, and those nouns; no noun matched the words, so
-// every noun such a run begins is longer than it.
+// The longest run of leading words that begins listed declared nouns, and those nouns; no noun matched the
+// words, so every noun such a run begins is longer than it.
 fn begun<'a>(words: &[OsString], declared: &'a Declared) -> Resolution<'a> {
   for length in (1..=words.len()).rev() {
     let Some(given) = words[..length].iter().map(|word| word.to_str()).collect::<Option<Vec<_>>>() else {
@@ -74,7 +74,9 @@ fn begun<'a>(words: &[OsString], declared: &'a Declared) -> Resolution<'a> {
     let nouns: Vec<(&Unit, &Noun)> = declared
       .each()
       .filter(|(_, noun)| {
-        noun.words.len() > length && noun.words.iter().zip(&given).all(|(word, given)| word == given)
+        noun.listed()
+          && noun.words.len() > length
+          && noun.words.iter().zip(&given).all(|(word, given)| word == given)
       })
       .collect();
 

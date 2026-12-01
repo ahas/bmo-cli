@@ -27,6 +27,12 @@ impl Noun {
   pub fn marked(&self, mark: &str) -> bool {
     self.marks.iter().any(|given| given == mark)
   }
+
+  /// Whether the help and the list of begun nouns name it: every noun but a `former` spelling, which its unit
+  /// still runs by while its callers move to another.
+  pub fn listed(&self) -> bool {
+    !self.marked("former")
+  }
 }
 
 /// The nouns an answer declares; the protocol's own word `nouns` and empty lines declare none.
