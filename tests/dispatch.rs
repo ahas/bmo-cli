@@ -9,7 +9,7 @@ use std::path::Path;
 use support::{Bench, JOB_NOUNS, errors, lines};
 
 // The commands bmo-job's nouns serve, each under its own words.
-const JOB_COMMANDS: [&str; 18] = [
+const JOB_COMMANDS: [&str; 17] = [
   "job ask",
   "job borrow",
   "job branches",
@@ -24,7 +24,6 @@ const JOB_COMMANDS: [&str; 18] = [
   "job wait",
   "todo",
   "todo korean-records",
-  "work-order",
   "overtime",
   "checkout setup",
   "room jobs",
@@ -300,7 +299,7 @@ fn help_with_words_asks_the_unit_command_for_its_own_help() {
   let bench = Bench::new();
   bench.unit("bmo-job", &JOB_NOUNS);
 
-  assert_eq!(lines(&bench.bmo(&["help", "work-order"])), ["bmo-job", "work-order", "--help"]);
+  assert_eq!(lines(&bench.bmo(&["help", "todo"])), ["bmo-job", "todo", "--help"]);
 }
 
 #[test]

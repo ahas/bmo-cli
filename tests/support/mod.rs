@@ -11,13 +11,12 @@ use std::process::{Command, Output, Stdio};
 use tempfile::TempDir;
 
 /// The nouns `bmo-job` declares, as its command line document lists them.
-pub const JOB_NOUNS: [&str; 15] = [
+pub const JOB_NOUNS: [&str; 14] = [
   "serve",
   "job-run",
   "job",
   "node-land",
   "todo",
-  "work-order",
   "worker",
   "overtime",
   "checkout setup",
