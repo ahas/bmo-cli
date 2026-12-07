@@ -50,8 +50,9 @@ The words `bmo` is given are read in this order, and the first rule that matches
 1. **`bmo`'s own verb.** Where the first word is `use`, `bmo` answers the command itself (「The tool verb」).
 2. **A declared noun.** The leading words are compared with every noun every unit command declares, and the
    longest noun matching them wins. `bmo` runs that unit command with all the words, the noun included:
-   `bmo todo --add` runs `bmo-job todo --add`. Where two unit commands declare the longest matching noun, `bmo`
-   refuses, naming the noun and both commands, and ends with 2.
+   `bmo job add` runs `bmo-job job add`, while `bmo job done` runs `bmo-agency job done`, whose `job done` is longer
+   than `job`. Where two unit commands declare the longest matching noun, `bmo` refuses, naming the noun and both
+   commands, and ends with 2.
 3. **The git rule.** Where the first word is `<name>` and a unit command `bmo-<name>` stands, `bmo` runs it
    with the words after the first: `bmo note list` runs `bmo-note list`. The unit's own answer stands, its
    refusal of words it does not carry included.
