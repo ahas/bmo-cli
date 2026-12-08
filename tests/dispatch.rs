@@ -337,6 +337,20 @@ fn an_unchanged_command_is_asked_its_nouns_once_and_a_changed_one_again() {
 }
 
 #[test]
+fn a_nouns_wait_that_is_no_whole_number_is_refused_naming_it() {
+  let bench = Bench::new();
+  bench.unit("bmo-job", &["job"]);
+
+  let output = bench.bmo_given(&["job", "now"], "", &[("BMO_NOUNS_WAIT_MS", "soon")]);
+
+  assert_eq!(output.status.code(), Some(2));
+  assert_eq!(
+    errors(&output),
+    "bmo: BMO_NOUNS_WAIT_MS is `soon`, which is no whole number of milliseconds\n"
+  );
+}
+
+#[test]
 fn a_unit_command_that_never_answers_its_nouns_is_left_out_killed_and_asked_again() {
   let bench = Bench::new();
   let asked = bench.path().join("asked");

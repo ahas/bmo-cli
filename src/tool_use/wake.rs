@@ -29,18 +29,21 @@ pub struct Pace {
 }
 
 impl Pace {
-  /// The pace `BMO_USE_WAKE_TRY_MS` and `BMO_USE_WAKE_RETRY_MS` name, else thirty seconds and one second.
-  pub fn read() -> Self {
-    let millis = |name: &str, otherwise: u64| {
-      Duration::from_millis(
-        ground::variable(name).and_then(|value| value.trim().parse().ok()).unwrap_or(otherwise),
-      )
+  /// The pace `BMO_USE_WAKE_TRY_MS` and `BMO_USE_WAKE_RETRY_MS` name, else thirty seconds and one second; a
+  /// value that is no whole number is refused, naming it.
+  pub fn read() -> Result<Self, String> {
+    let millis = |name: &str, otherwise: u64| match ground::variable(name) {
+      None => Ok(Duration::from_millis(otherwise)),
+      Some(value) => value
+        .parse()
+        .map(Duration::from_millis)
+        .map_err(|_| format!("{name} is `{value}`, which is no whole number of milliseconds")),
     };
 
-    Self {
-      try_for: millis("BMO_USE_WAKE_TRY_MS", 30_000),
-      first_wait: millis("BMO_USE_WAKE_RETRY_MS", 1_000),
-    }
+    Ok(Self {
+      try_for: millis("BMO_USE_WAKE_TRY_MS", 30_000)?,
+      first_wait: millis("BMO_USE_WAKE_RETRY_MS", 1_000)?,
+    })
   }
 }
 

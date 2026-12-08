@@ -52,12 +52,17 @@ pub fn read(answer: &str) -> Vec<Noun> {
 }
 
 /// How long a unit command is given to answer `nouns`: the whole number of milliseconds `BMO_NOUNS_WAIT_MS`
-/// names, else five seconds.
-pub fn bound() -> Duration {
-  std::env::var("BMO_NOUNS_WAIT_MS")
-    .ok()
-    .and_then(|named| named.trim().parse().ok())
-    .map_or(DEFAULT_BOUND, Duration::from_millis)
+/// names, else five seconds; a value that is no whole number is refused, naming it.
+pub fn bound() -> Result<Duration, String> {
+  let Ok(named) = std::env::var("BMO_NOUNS_WAIT_MS") else {
+    return Ok(DEFAULT_BOUND);
+  };
+
+  named
+    .trim()
+    .parse()
+    .map(Duration::from_millis)
+    .map_err(|_| format!("BMO_NOUNS_WAIT_MS is `{named}`, which is no whole number of milliseconds"))
 }
 
 const DEFAULT_BOUND: Duration = Duration::from_secs(5);

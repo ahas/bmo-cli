@@ -376,6 +376,10 @@ fn ran(root: &Path, records: &Path, id: &str) -> ExitCode {
 // failure is kept, as the answer where none stands, and as the end. An owed wake is then tried once, and handed to
 // a wake's own unit where it is still owed.
 fn ended(root: &Path, records: &Path, id: &str) -> ExitCode {
+  let pace = match Pace::read() {
+    Ok(pace) => pace,
+    Err(why) => return unread(&why),
+  };
   if record::of(records, id).is_none() {
     return unread(&format!("no record of `{id}` stands"));
   }
@@ -394,7 +398,7 @@ fn ended(root: &Path, records: &Path, id: &str) -> ExitCode {
     }
   };
 
-  match wake::send(root, &wake_body(records, &request, &end), Pace::read().try_for) {
+  match wake::send(root, &wake_body(records, &request, &end), pace.try_for) {
     Ok(instruction) => {
       end.wake = wake::queued(instruction);
       kept_end(records, id, &end);
@@ -518,9 +522,13 @@ fn finish(root: &Path, records: &Path, request: &Request, state: &str, summary: 
 
 // The owed wake of `request` tried until the receiver queues it, the end kept after every try.
 fn deliver(root: &Path, records: &Path, request: &Request, mut end: End) -> ExitCode {
+  let pace = match Pace::read() {
+    Ok(pace) => pace,
+    Err(why) => return unread(&why),
+  };
   let id = &request.id;
   let body = wake_body(records, request, &end);
-  let instruction = wake::until_queued(root, &body, Pace::read(), tries(&end), |owed| {
+  let instruction = wake::until_queued(root, &body, pace, tries(&end), |owed| {
     end.wake = owed;
     kept_end(records, id, &end);
   });

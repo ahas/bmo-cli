@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::time::UNIX_EPOCH;
+use std::time::{Duration, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
@@ -60,7 +60,7 @@ struct Cache {
 /// The nouns of every unit command in `units`, from the cache where the command is unchanged and asked
 /// afresh where it is not, every command asked at once and each within the bound; the cache is then written
 /// again where it changed, the answers of unchanged commands this call did not find kept in it.
-pub fn declared(units: &[Unit]) -> Declared {
+pub fn declared(units: &[Unit], bound: Duration) -> Declared {
   let file = cache_file();
   let before: Cache = file
     .as_deref()
@@ -80,8 +80,6 @@ pub fn declared(units: &[Unit]) -> Declared {
         .map(|kept| kept.nouns.clone())
     })
     .collect();
-  let bound = nouns::bound();
-
   std::thread::scope(|scope| {
     let asked: Vec<_> = units
       .iter()

@@ -42,7 +42,15 @@ pub fn run(arguments: impl IntoIterator<Item = OsString>) -> ExitCode {
   }
 
   let units = units::found(units::own_directory().as_deref(), std::env::var_os("PATH").as_deref());
-  let declared = cache::declared(&units);
+  let bound = match nouns::bound() {
+    Ok(bound) => bound,
+    Err(why) => {
+      eprintln!("bmo: {why}");
+
+      return ExitCode::from(2);
+    }
+  };
+  let declared = cache::declared(&units, bound);
 
   if line.help {
     print!("{}", help::text(&declared));

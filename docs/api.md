@@ -18,7 +18,8 @@ generated client; its fixed API is the command line below.
 - **How `nouns` is asked:** with standard input closed and standard error discarded, every unit command at
   once, each as the leader of a process group of its own, and each waited for until it has ended and its output
   has closed. A command that ends with any code but 0 or prints nothing declares no nouns.
-- **The wait is bounded:** five seconds, or the whole number of milliseconds `BMO_NOUNS_WAIT_MS` names. A
+- **The wait is bounded:** five seconds, or the whole number of milliseconds `BMO_NOUNS_WAIT_MS` names; a
+  value there that is no whole number ends the call with exit 2, naming it. A
   command that has not ended and closed its output by then is killed with its whole process group, declares no
   nouns for this call and is asked again on the next; `bmo` names it on standard error (「What `bmo` answers
   itself」) and goes on with the nouns the others declared.
@@ -298,7 +299,8 @@ route. `use` calls each across that published contract and reads nothing else of
   pending before the wake is first tried. A try that does not queue it is tried again: a refusal, a receiver out
   of reach or named nowhere, a connection cut and a try left unanswered for thirty seconds, or what
   `BMO_USE_WAKE_TRY_MS` names, all alike, the wait between tries doubling from a second, or what
-  `BMO_USE_WAKE_RETRY_MS` names, to a minute. The end is kept after every try. A wake whose queuing answer was
+  `BMO_USE_WAKE_RETRY_MS` names, to a minute; a value in either that is no whole number ends the call with exit 2,
+  naming it. The end is kept after every try. A wake whose queuing answer was
   lost is tried again, so the receiver may queue it twice; it is never left untold.
 
 ### Settling the records
