@@ -92,7 +92,7 @@ pub fn declared(units: &[Unit]) -> Declared {
       .collect();
 
     for (at, asking) in asked {
-      nouns[at] = asking.join().unwrap_or_else(|_| Some(Vec::new()));
+      nouns[at] = asking.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic));
 
       if nouns[at].is_none() {
         answer::unanswered(&units[at].name, bound);

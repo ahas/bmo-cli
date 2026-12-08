@@ -3,12 +3,16 @@
 
 use std::path::{Path, PathBuf};
 
-/// The data root: `BMO_DATA_DIR`, else `.local/share/bmo/data` in the home directory.
-pub fn data_root() -> PathBuf {
-  match variable("BMO_DATA_DIR") {
-    Some(root) => PathBuf::from(root),
-    None => PathBuf::from(variable("HOME").unwrap_or_default()).join(".local/share/bmo/data"),
+/// The data root: `BMO_DATA_DIR`, else `.local/share/bmo/data` in the home directory; why not where neither
+/// variable is set.
+pub fn data_root() -> Result<PathBuf, String> {
+  if let Some(root) = variable("BMO_DATA_DIR") {
+    return Ok(PathBuf::from(root));
   }
+
+  variable("HOME")
+    .map(|home| PathBuf::from(home).join(".local/share/bmo/data"))
+    .ok_or_else(|| "the data root is named by neither BMO_DATA_DIR nor HOME".to_owned())
 }
 
 /// A variable of the environment, trimmed, where it is set and not blank.

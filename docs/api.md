@@ -105,7 +105,8 @@ handed whole to the operations machine, and what comes back is the run's own.
   where it was asked.
 - **Reaching the bridge:** the socket is connected to once. Where it stands nowhere or refuses the connection,
   the bridge is out of reach: `bmo` says on standard error that the operations machine is out of reach from the
-  node `BMO_NODE` names and that the command was not run, and ends with 2.
+  node `BMO_NODE` names, or that `BMO_NODE` is not set, and that the command was not run, and ends with 2. A
+  command asked from a directory that cannot be read is not handed on: `bmo` says so and ends with 2.
 - **The request:** one line of JSON: `script`, the binary as the bridge names it under the deploy tree,
   `bin/bmo`; `args`, every word `bmo` was given, its own options included, in their order; `env`, every
   variable of the run whose name starts with `BMO_` or `CLAUDE`; and `cwd`, the directory it was asked from.
@@ -155,7 +156,8 @@ route. `use` calls each across that published contract and reads nothing else of
   refused before the host is asked: `use` says on standard error that a tool is called from an agent's session and
   that the shell holds none in `BMO_MCP_TOKEN`, names `bmo use <tool> --describe` as what it can read here and the
   agent's session as where the call is made, and ends with 2.
-- **The data root** is `BMO_DATA_DIR`, else `.local/share/bmo/data` in the home directory.
+- **The data root** is `BMO_DATA_DIR`, else `.local/share/bmo/data` in the home directory `HOME` names. Where
+  neither variable is set, `use` says on standard error that the data root is named by neither and ends with 2.
 - **The tool is resolved first with `describe`,** read by its structured content alone: `reachedBy` names which of
   `call` and `act` reaches it and `input` is its input schema. A tool that only reads is called with `call`, one
   that acts with `act`.
@@ -216,7 +218,8 @@ route. `use` calls each across that published contract and reads nothing else of
 - **A host that serves no calls face** — one older than the face, which answers no route at `GET /use` — leaves
   the caller to keep the call itself: the record stands in the caller's workspace, under `.bmo/use/` in the
   directory the command was run from, and the call is started as a unit of its own as 「The caller's own unit」
-  states. `--status` and `--list` read those records where the host serves no face.
+  states. `--status` and `--list` read those records where the host serves no face. Where the directory the
+  command runs in cannot be read and `BMO_USE_RECORD_DIR` names no folder, `use` keeps nothing and says so.
 - **A call the host refuses** — an unknown tool, a body it does not read, a host out of reach — is said on
   standard error and `use` ends with 1, and nothing is kept.
 - **The id** is the tool's namespace and name joined by `-`, every character but a letter, a digit, `_` and `-`

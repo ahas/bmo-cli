@@ -62,26 +62,29 @@ pub fn folder(root: &Path) -> PathBuf {
 
 /// The folder the calls this shell keeps stand in: `BMO_USE_RECORD_DIR` where it names one, else the workspace's
 /// own `.bmo/use` where it stands, else the data root's `use`. A shell sandboxed to its workspace writes only the
-/// second.
-pub fn records(root: &Path) -> PathBuf {
+/// second. Why not where the directory the command runs in cannot be read.
+pub fn records(root: &Path) -> Result<PathBuf, String> {
   if let Some(named) = super::ground::variable("BMO_USE_RECORD_DIR") {
-    return PathBuf::from(named);
+    return Ok(PathBuf::from(named));
   }
 
-  let workspace = workspace();
+  let workspace = workspace()?;
 
-  if workspace.is_dir() { workspace } else { folder(root) }
+  Ok(if workspace.is_dir() { workspace } else { folder(root) })
 }
 
 /// The folder a call this shell keeps itself stands in: `BMO_USE_RECORD_DIR` where it names one, else `.bmo/use` in
-/// the workspace the command runs in, the one place a shell sandboxed to it may write.
-pub fn workspace_records() -> PathBuf {
-  super::ground::variable("BMO_USE_RECORD_DIR").map_or_else(workspace, PathBuf::from)
+/// the workspace the command runs in, the one place a shell sandboxed to it may write. Why not where the directory
+/// the command runs in cannot be read.
+pub fn workspace_records() -> Result<PathBuf, String> {
+  super::ground::variable("BMO_USE_RECORD_DIR").map_or_else(workspace, |named| Ok(PathBuf::from(named)))
 }
 
-// `.bmo/use` in the directory the command runs in.
-fn workspace() -> PathBuf {
-  std::env::current_dir().unwrap_or_default().join(".bmo/use")
+// `.bmo/use` in the directory the command runs in, or why that directory cannot be read.
+fn workspace() -> Result<PathBuf, String> {
+  std::env::current_dir().map(|directory| directory.join(".bmo/use")).map_err(|why| {
+    format!("the directory the command runs in cannot be read ({why}), and BMO_USE_RECORD_DIR is not set")
+  })
 }
 
 /// One record's folder, inside `records`.

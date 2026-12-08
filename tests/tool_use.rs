@@ -675,6 +675,23 @@ fn a_status_of_no_record_ends_with_2() {
 }
 
 #[test]
+fn a_call_with_neither_data_root_variable_is_refused_naming_both() {
+  let stage = Stage::new();
+  let mut command = stage.bench.bmo_command(&["use", "web/read"]);
+
+  command
+    .current_dir(&stage.workspace)
+    .env_remove("HOME")
+    .env("BMO_MCP_TOKEN", SESSION_TOKEN);
+
+  let output = support::run(command, None);
+
+  assert_eq!(output.status.code(), Some(2));
+  assert_eq!(errors(&output), "bmo: use: the data root is named by neither BMO_DATA_DIR nor HOME\n");
+  assert!(stage.host.sent().is_empty());
+}
+
+#[test]
 fn the_tools_are_listed_one_a_line_and_narrowed_by_a_query() {
   let stage = Stage::new();
 

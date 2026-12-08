@@ -93,27 +93,33 @@ pub fn run(words: &[OsString], via: Option<&str>) -> ExitCode {
     Ok(line) => line,
     Err(why) => why.exit(),
   };
-  let root = ground::data_root();
-  let records = record::records(&root);
+  let root = match ground::data_root() {
+    Ok(root) => root,
+    Err(why) => return unread(&why),
+  };
+  let with_records = |answer: &dyn Fn(&Path) -> ExitCode| match record::records(&root) {
+    Ok(records) => answer(&records),
+    Err(why) => unread(&why),
+  };
 
   if line.list {
-    return listed(&root, &records);
+    return with_records(&|records| listed(&root, records));
   }
 
   if let Some(id) = &line.status {
-    return status(&root, &records, id);
+    return with_records(&|records| status(&root, records, id));
   }
 
   if let Some(id) = &line.run {
-    return ran(&root, &records, id);
+    return with_records(&|records| ran(&root, records, id));
   }
 
   if let Some(id) = &line.ended {
-    return ended(&root, &records, id);
+    return with_records(&|records| ended(&root, records, id));
   }
 
   if let Some(id) = &line.wake {
-    return woken(&root, &records, id);
+    return with_records(&|records| woken(&root, records, id));
   }
 
   if line.tools {
@@ -209,7 +215,10 @@ fn asked_of(request: &Request, root: &Path) -> ExitCode {
     }
   }
 
-  let records = record::workspace_records();
+  let records = match record::workspace_records() {
+    Ok(records) => records,
+    Err(why) => return not_started(&request.tool, &why),
+  };
 
   settle(root, &records);
   started(root, &records, request)
@@ -231,7 +240,9 @@ fn started(root: &Path, records: &Path, request: &Request) -> ExitCode {
     }
   };
 
-  match systemd_run(&unit_line(request, root, records, &this_binary())) {
+  let started = this_binary().and_then(|exe| systemd_run(&unit_line(request, root, records, &exe)));
+
+  match started {
     Ok(()) => {
       let answer = json!({ "id": request.id, "unit": request.unit, "record": place.display().to_string() });
 
@@ -249,9 +260,9 @@ fn started(root: &Path, records: &Path, request: &Request) -> ExitCode {
   }
 }
 
-// The binary running now, which a unit runs again.
-fn this_binary() -> std::path::PathBuf {
-  std::env::current_exe().unwrap_or_else(|_| "bmo".into())
+// The binary running now, which a unit runs again, or why its path cannot be read.
+fn this_binary() -> Result<std::path::PathBuf, String> {
+  std::env::current_exe().map_err(|why| format!("the path of the running bmo cannot be read ({why})"))
 }
 
 // A unit started by `systemd-run` given `words`, or why it was not.
@@ -462,12 +473,14 @@ fn held_or_said(place: &Path) -> Option<std::fs::File> {
 
 // The owed wake of the kept call `id` handed to a wake's own unit; where that unit cannot be started, said.
 fn hand_off(root: &Path, records: &Path, id: &str) -> Result<(), ()> {
-  systemd_run(&wake_line(id, root, records, &this_binary())).map_err(|why| {
-    eprintln!(
-      "bmo: the wake of `{id}` is owed and its unit `{}` could not be started: {why}",
-      wake_unit(id)
-    );
-  })
+  this_binary()
+    .and_then(|exe| systemd_run(&wake_line(id, root, records, &exe)))
+    .map_err(|why| {
+      eprintln!(
+        "bmo: the wake of `{id}` is owed and its unit `{}` could not be started: {why}",
+        wake_unit(id)
+      );
+    })
 }
 
 // A kept call ended as `state` without its run's answer: `{code: state, error: why}` kept as the answer where none
@@ -679,11 +692,13 @@ fn refused_write(why: &str, records: &Path) -> String {
     return why.to_owned();
   }
 
-  let workspace = std::env::current_dir().unwrap_or_default();
+  let workspace = std::env::current_dir().map_or_else(
+    |unread| format!("the directory the command runs in, which cannot be read: {unread}"),
+    |workspace| workspace.display().to_string(),
+  );
 
   format!(
-    "{why}; the shell's file sandbox allows its workspace only ({}), and the record was to stand in {}",
-    workspace.display(),
+    "{why}; the shell's file sandbox allows its workspace only ({workspace}), and the record was to stand in {}",
     records.display()
   )
 }

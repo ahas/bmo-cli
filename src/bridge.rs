@@ -58,7 +58,18 @@ fn dropped() -> ExitCode {
 /// The run handed to the operations machine over the bridge at `socket` with every word `bmo` was given,
 /// answering the code it ended with.
 pub fn run_home(socket: &Path, words: &[OsString]) -> ExitCode {
-  let node = std::env::var("BMO_NODE").unwrap_or_else(|_| "this node".to_owned());
+  let node = std::env::var("BMO_NODE")
+    .unwrap_or_else(|_| "the node BMO_NODE names (BMO_NODE is not set)".to_owned());
+  let cwd = match std::env::current_dir() {
+    Ok(cwd) => cwd,
+    Err(why) => {
+      eprintln!(
+        "home bridge: the directory the command runs in cannot be read ({why}); {BINARY_UNDER_TREE} was not run"
+      );
+
+      return ExitCode::from(2);
+    }
+  };
   let mut stream = match reach(socket) {
     Ok(stream) => stream,
     Err(why) => {
@@ -74,7 +85,7 @@ pub fn run_home(socket: &Path, words: &[OsString]) -> ExitCode {
     "script": BINARY_UNDER_TREE,
     "args": args,
     "env": handed_variables(),
-    "cwd": std::env::current_dir().unwrap_or_default(),
+    "cwd": cwd,
   });
 
   if stream.write_all(format!("{request}\n").as_bytes()).is_err() {
