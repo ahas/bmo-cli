@@ -1,0 +1,17 @@
+# What the design of `bmo` needs as relations. `bmo` runs no service and keeps no object, so it declares no line
+# of its own: every line it needs stands in the file of the unit it calls, under the subject `service:cli`, the
+# key `bmo` carries from the data root's `env/identity/cli.token`.
+#
+# What `bmo` needs in the files of the units it calls:
+#   receiver: service:cli may write instructions (`POST /instructions`, the wake of `bmo use --async`), as an
+#     editor of the receiver's instructions.
+#
+# no relation: the tool host's calls face and toolbook (`POST /use`, `GET /use`, `GET /use/{id}`, the toolbook's
+#   `list`, `describe`, `call` and `act`) are made under the caller's own tool session token, which the tool host
+#   judges as the session's record; `bmo` holds no key there.
+# no relation: a manual read with no session (`bmo use --tools`, `--describe`) is the tool host's open toolbook,
+#   which the tool host opens to everyone in its own file (`public:anyone`).
+# no relation: the home bridge (`BMO_HOME_BRIDGE`) is a Unix socket on the machine, reached by the file mode of
+#   the socket, between a work node and the operations machine; it is no call between two units.
+# no relation: handing a command to the unit command that carries it is starting a program found on `PATH`, an
+#   operating-system act of the operator, which no unit judges.

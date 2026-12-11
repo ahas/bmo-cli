@@ -284,8 +284,11 @@ route. `use` calls each across that published contract and reads nothing else of
 ### The wake
 
 - **The host wakes the agent through the receiver's `POST /instructions`,** at `RECEIVER_ADDRESS` with
-  `RECEIVER_TOKEN` as the bearer, else the two the data root's `env/receiver.env` names, once the answer is kept;
-  the host's own documents state how it keeps the wake owed. A call the caller keeps itself wakes as its unit's
+  `RECEIVER_TOKEN`, else the two the data root's `env/receiver.env` names, once the answer is kept; the host's own
+  documents state how it keeps the wake owed. The bearer is the key `bmo` holds, the data root's
+  `env/identity/cli.token`, where that file stands, and `RECEIVER_TOKEN` where it does not: the receiver asks the
+  account service whether `service:cli` may queue an instruction, and `relations.toml` names what `bmo` needs in the
+  files of the units it calls. A call the caller keeps itself wakes as its unit's
   run kept its answer and its end, with the same body. The instruction is a fact, queued in the room for the agent as a job's end
   is:
   - `agentName`, `room` and `via` as above;
@@ -361,8 +364,8 @@ route. `use` calls each across that published contract and reads nothing else of
   noun only where the unit declares it, and the git rule only where the unit command stands.
 - **No call to a unit's service but the tool verb's.** `bmo` calls no unit's route but the tool host's tools
   face and the receiver's instruction route, both for `use`, and reads no unit's code, tables or files; of the
-  data root it reads only the env files those two units publish for their callers and writes only its own `use/`
-  folder.
+  data root it reads only the env files those two units publish for their callers and its own key, and writes
+  only its own `use/` folder.
 - **No settings of its own.** `bmo` keeps no settings file; a unit reads what its own settings name, and the tool
   verb reads the variables and env files 「The tool verb」 names.
 - **No alias table.** An alias is served only where a unit declares it as a noun or the git rule reaches it.

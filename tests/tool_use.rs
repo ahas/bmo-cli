@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::Output;
 
 use serde_json::{Value, json};
-use support::stand_ins::{self, INSTRUCTION, RECEIVER_TOKEN, SESSION_TOKEN, StandIn};
+use support::stand_ins::{self, CLI_KEY, INSTRUCTION, RECEIVER_TOKEN, SESSION_TOKEN, StandIn};
 use support::{Bench, errors, lines};
 
 // A bench whose `PATH` holds a `systemd-run` keeping the words it was given and a `systemctl` saying no unit
@@ -663,6 +663,40 @@ fn the_receiver_is_read_from_the_data_roots_env_file_where_the_environment_names
 
   assert!(run.status.success(), "{}", errors(&run));
   assert_eq!(stage.receiver.sent().len(), 1);
+}
+
+#[test]
+fn a_wake_carries_the_key_bmo_holds_instead_of_the_receivers_own_token() {
+  let stage = Stage::new();
+  let id = stage.started(&["use", "web/read", "--async"]);
+  let identity = stage.root().join("env/identity");
+
+  std::fs::create_dir_all(&identity).unwrap();
+  std::fs::write(identity.join("cli.token"), format!("{CLI_KEY}\n")).unwrap();
+
+  let run = stage.bmo(&["use", "--run", &id]);
+
+  assert!(run.status.success(), "{}", errors(&run));
+
+  let woken = stage.receiver.sent();
+
+  assert_eq!(woken.len(), 1);
+  assert_eq!(woken[0].bearer, format!("Bearer {CLI_KEY}"));
+}
+
+#[test]
+fn a_blank_key_file_is_no_key_and_the_receivers_own_token_is_the_bearer() {
+  let stage = Stage::new();
+  let id = stage.started(&["use", "web/read", "--async"]);
+  let identity = stage.root().join("env/identity");
+
+  std::fs::create_dir_all(&identity).unwrap();
+  std::fs::write(identity.join("cli.token"), "  \n").unwrap();
+
+  let run = stage.bmo(&["use", "--run", &id]);
+
+  assert!(run.status.success(), "{}", errors(&run));
+  assert_eq!(stage.receiver.sent()[0].bearer, format!("Bearer {RECEIVER_TOKEN}"));
 }
 
 #[test]

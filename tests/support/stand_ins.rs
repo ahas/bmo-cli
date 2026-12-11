@@ -12,6 +12,9 @@ use tiny_http::{Header, Response, Server};
 pub const SESSION_TOKEN: &str = "session-token";
 /// The token the stand-in receiver takes.
 pub const RECEIVER_TOKEN: &str = "receiver-token";
+/// The key `bmo` calls under, which the stand-in receiver takes beside its own token, as the receiver does
+/// while both stand.
+pub const CLI_KEY: &str = "key-of-cli";
 /// The instruction id the stand-in receiver answers.
 pub const INSTRUCTION: i64 = 7;
 
@@ -188,7 +191,9 @@ pub fn receiver_refusing_first(refusals: usize) -> StandIn {
 // The receiver's own answer to a request.
 fn receiver_answer(sent: &Sent) -> (u16, Value) {
   match (sent.method.as_str(), sent.path.as_str()) {
-    _ if sent.bearer != format!("Bearer {RECEIVER_TOKEN}") => {
+    _ if sent.bearer != format!("Bearer {RECEIVER_TOKEN}")
+      && sent.bearer != format!("Bearer {CLI_KEY}") =>
+    {
       (401, json!({ "code": "unauthorized", "error": "the token is missing or wrong" }))
     }
     ("POST", "/instructions") => (201, json!({ "id": INSTRUCTION })),

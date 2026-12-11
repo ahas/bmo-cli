@@ -144,12 +144,14 @@ pub fn body(request: &Request, state: &str, answer: &Path, summary: &str) -> Val
 }
 
 /// `body` queued with the receiver the environment or the data root's `env/receiver.env` names, its answer waited
-/// for `try_for` at most: the instruction's id, or why it was not queued.
+/// for `try_for` at most: the instruction's id, or why it was not queued. The call carries the key `bmo` holds
+/// under the data root where one stands, and the receiver's own token where none does.
 pub fn send(root: &Path, body: &Value, try_for: Duration) -> Result<i64, String> {
   let address = ground::published("RECEIVER_ADDRESS", root, "env/receiver.env")
     .ok_or("no receiver address: RECEIVER_ADDRESS is set nowhere")?;
-  let token = ground::published("RECEIVER_TOKEN", root, "env/receiver.env")
-    .ok_or("no receiver token: RECEIVER_TOKEN is set nowhere")?;
+  let token = ground::own_key(root)
+    .or_else(|| ground::published("RECEIVER_TOKEN", root, "env/receiver.env"))
+    .ok_or("no receiver token: RECEIVER_TOKEN is set nowhere and bmo holds no key")?;
   let agent = super::road::agent(
     ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(try_for)),
   );

@@ -35,6 +35,8 @@ ureq = { version = "3.5.0", default-features = false, features = ["json"] }
 tempfile = "3.20.0"
 # The stand-in tool host and receiver the tool verb's tests call.
 tiny_http = "0.12.0"
+# `relations.toml` read as the account service's declaration reads it.
+toml = { version = "0.8.23", default-features = false, features = ["parse"] }
 
 [[test]]
 name = "main"
