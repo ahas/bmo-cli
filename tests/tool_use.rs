@@ -685,6 +685,27 @@ fn a_wake_carries_the_key_bmo_holds_instead_of_the_receivers_own_token() {
 }
 
 #[test]
+fn a_wake_whose_key_the_receiver_refuses_is_sent_once_more_under_the_receivers_token() {
+  let stage = Stage::new();
+  let id = stage.started(&["use", "web/read", "--async"]);
+  let identity = stage.root().join("env/identity");
+
+  std::fs::create_dir_all(&identity).unwrap();
+  std::fs::write(identity.join("cli.token"), "a key the receiver refuses\n").unwrap();
+
+  let run = stage.bmo(&["use", "--run", &id]);
+
+  assert!(run.status.success(), "{}", errors(&run));
+
+  let bearers: Vec<String> = stage.receiver.sent().into_iter().map(|sent| sent.bearer).collect();
+
+  assert_eq!(
+    bearers,
+    ["Bearer a key the receiver refuses".to_owned(), format!("Bearer {RECEIVER_TOKEN}")]
+  );
+}
+
+#[test]
 fn a_blank_key_file_is_no_key_and_the_receivers_own_token_is_the_bearer() {
   let stage = Stage::new();
   let id = stage.started(&["use", "web/read", "--async"]);
