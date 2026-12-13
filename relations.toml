@@ -4,7 +4,9 @@
 #
 # What `bmo` needs in the files of the units it calls:
 #   receiver: service:cli may write instructions (`POST /instructions`, the wake of `bmo use --async`), as an
-#     editor of the receiver's instructions.
+#     editor of the receiver's instructions. The unit command `bmo receiver`, which is the receiver's own binary,
+#     calls under this same key in a shell standing in no agent's turn: editor of the receiver's rooms, accounts,
+#     sends and supervisors, and `act_for` on its users.
 #
 # no relation: the tool host's calls face and toolbook (`POST /use`, `GET /use`, `GET /use/{id}`, the toolbook's
 #   `list`, `describe`, `call` and `act`) are made under the caller's own tool session token, which the tool host
