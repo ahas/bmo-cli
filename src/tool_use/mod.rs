@@ -51,10 +51,10 @@ pub struct UseLine {
   /// What to hand back with the answer when it comes.
   #[arg(long, value_name = "WORDS", requires = "asynchronous")]
   pub memory: Option<String>,
-  /// The room the wake is for, else BMO_TURN_CHAT.
+  /// The room the wake is for, else BMO_RUN_CHAT of the run.
   #[arg(long, value_name = "ROOM", requires = "asynchronous", allow_negative_numbers = true)]
   pub room: Option<i64>,
-  /// The agent the wake is for, else BMO_TURN_AGENT.
+  /// The agent the wake is for, else BMO_RUN_AGENT of the run.
   #[arg(long, value_name = "NAME", requires = "asynchronous")]
   pub agent: Option<String>,
   /// The tools use reaches, one a line.
@@ -142,11 +142,9 @@ pub fn run(words: &[OsString], via: Option<&str>) -> ExitCode {
     "tool": tool,
     "arguments": arguments,
     "memory": line.memory,
-    "room": line
-      .room
-      .or_else(|| ground::variable("BMO_TURN_CHAT").and_then(|room| room.trim().parse().ok())),
-    "agent": line.agent.or_else(|| ground::variable("BMO_TURN_AGENT")),
-    "via": via.map(str::to_owned).or_else(|| ground::variable("BMO_TURN_VIA")),
+    "room": line.room.or_else(run_room),
+    "agent": line.agent.or_else(|| ground::run_variable("BMO_RUN_AGENT")),
+    "via": via.map(str::to_owned).or_else(|| ground::run_variable("BMO_RUN_VIA")),
   });
 
   match host.start(&asked) {
@@ -157,6 +155,11 @@ pub fn run(words: &[OsString], via: Option<&str>) -> ExitCode {
     }
     Err(why) => not_started(&tool, &why),
   }
+}
+
+// The room of the run; 0 is a run in no room.
+fn run_room() -> Option<i64> {
+  ground::run_variable("BMO_RUN_CHAT")?.parse().ok().filter(|room| *room != 0)
 }
 
 // The tools the toolbook lists, one a line: the full name, the proxy reaching it and its first sentence.

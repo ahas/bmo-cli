@@ -222,9 +222,11 @@ contract and reads nothing else of the tool host's.
   standard error and `use` ends with 1.
 - **`--memory <words>`** is what the caller wants handed back with the answer: what it was waiting for and what it
   meant to do next. It is carried in the request and in the wake.
-- **Whom the wake is for:** the room `--room` names, else `BMO_TURN_CHAT`; the agent `--agent` names, else
-  `BMO_TURN_AGENT`; the road `--via` before the first word names, else `BMO_TURN_VIA`. Each is left out of the
-  request where none is named.
+- **Whom the wake is for:** the room `--room` names, else the run's `BMO_RUN_CHAT`; the agent `--agent` names,
+  else its `BMO_RUN_AGENT`; the road `--via` before the first word names, else its `BMO_RUN_VIA`. The run is the
+  one the `run.json` of the place `BMO_AGENT_PLACE` names records in `env`, and the process's own variables where
+  no place is named; a line a person typed names none. A run's room `0` is no room. Each is null in the request
+  where none is named.
 ### The wake
 
 The tool host keeps the call and wakes the agent once it is done; its documents state how.

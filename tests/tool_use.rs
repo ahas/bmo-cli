@@ -44,8 +44,8 @@ impl Stage {
       .envs([
         ("BMO_MCP_TOKEN", SESSION_TOKEN),
         ("BMO_MCP_HOST_PORT", &port),
-        ("BMO_TURN_CHAT", "-5"),
-        ("BMO_TURN_AGENT", "agent-a"),
+        ("BMO_RUN_CHAT", "-5"),
+        ("BMO_RUN_AGENT", "agent-a"),
       ])
       .envs(variables.iter().copied());
 
@@ -211,6 +211,45 @@ fn an_async_call_is_asked_of_the_host_and_kept_there() {
   assert_eq!(asked[0].body["agent"], json!("agent-a"));
   assert_eq!(asked[0].body["via"], json!("road-1"));
   assert_eq!(asked[0].body.get("maxSeconds"), None);
+}
+
+// The `room`, `agent` and `via` asked of the host by a call whose place records `record`.
+fn asked_from_a_place(record: &Value) -> [Value; 3] {
+  let stage = Stage::new();
+  let place = stage.bench.path().join("place");
+
+  std::fs::create_dir_all(&place).unwrap();
+  std::fs::write(place.join("run.json"), record.to_string()).unwrap();
+
+  let output = stage.bmo_with(
+    &["use", "web/read", "--async"],
+    &[("BMO_AGENT_PLACE", place.to_str().unwrap()), ("BMO_RUN_VIA", "road-of-the-process")],
+  );
+
+  assert!(output.status.success(), "{}", errors(&output));
+
+  let sent = stage.host.sent();
+  let asked = sent.iter().find(|sent| sent.path == "/use").unwrap();
+
+  ["room", "agent", "via"].map(|key| asked.body[key].clone())
+}
+
+#[test]
+fn an_async_call_names_the_run_its_place_records() {
+  let env = json!({ "BMO_RUN_CHAT": "7", "BMO_RUN_AGENT": "agent-p", "BMO_RUN_VIA": "road-p" });
+
+  assert_eq!(
+    asked_from_a_place(&json!({ "person": false, "env": env })),
+    [json!(7), json!("agent-p"), json!("road-p")]
+  );
+  assert_eq!(
+    asked_from_a_place(&json!({ "person": true, "env": env })),
+    [Value::Null, Value::Null, Value::Null]
+  );
+  assert_eq!(
+    asked_from_a_place(&json!({ "person": false, "env": { "BMO_RUN_CHAT": "0" } })),
+    [Value::Null, Value::Null, Value::Null]
+  );
 }
 
 #[test]
