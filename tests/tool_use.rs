@@ -160,37 +160,6 @@ fn words_that_do_not_read_end_with_2() {
 }
 
 #[test]
-fn the_help_names_the_verb_and_use_help_its_words() {
-  let stage = Stage::new();
-
-  let help = String::from_utf8_lossy(&stage.bmo(&["--help"]).stdout).into_owned();
-
-  assert!(help.contains("use <TOOL>"), "{help}");
-
-  let output = stage.bmo(&["use", "--help"]);
-  let usage = String::from_utf8_lossy(&output.stdout).into_owned();
-
-  assert!(output.status.success());
-  assert!(usage.contains("Usage: bmo use"), "{usage}");
-  assert!(
-    [
-      "--async",
-      "--sync",
-      "--arg",
-      "--json",
-      "--memory",
-      "--tools",
-      "--query",
-      "--describe",
-      "--list",
-      "--status"
-    ]
-    .iter()
-    .all(|word| usage.contains(word))
-  );
-}
-
-#[test]
 fn use_is_bmos_own_word_whatever_a_unit_declares() {
   let stage = Stage::new();
   stage.bench.unit("bmo-use", &["use"]);

@@ -10,23 +10,8 @@ use std::process::{Command, Output, Stdio};
 
 use tempfile::TempDir;
 
-/// The nouns `bmo-job` declares, as its command line document lists them.
-pub const JOB_NOUNS: [&str; 14] = [
-  "serve",
-  "job-run",
-  "job",
-  "node-land",
-  "todo",
-  "worker",
-  "overtime",
-  "checkout setup",
-  "room jobs",
-  "research admit",
-  "research run",
-  "research close",
-  "research branch",
-  "nouns",
-];
+/// The nouns the tests have `bmo-job` declare.
+pub const JOB_NOUNS: [&str; 2] = ["todo", "checkout setup"];
 
 pub struct Bench {
   root: TempDir,

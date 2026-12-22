@@ -8,9 +8,8 @@ These rules hold every change to this repository.
   "feature A works through B"; an existing one that says far more may be cut down to that.
 - A document states what is true now: no change history, no rationale told through an earlier
   design, no pasted source, signature or config fragment, and no file-and-line pins.
-- A document names no file outside this repository, but for `docs/inventory.md`, which accounts for the
-  single repository's files. Another unit is named by its name, and what it keeps is its own documents'
-  to state.
+- A document names no file outside this repository. Another unit is named by its name, and what it keeps is its
+  own documents' to state.
 
 ## Boundaries
 
@@ -34,7 +33,8 @@ These rules hold every change to this repository.
   and branch names. No Korean in code or tests; the testbed's `korean` check holds this.
 - What `bmo` answers is an English sentence for a person and an exit code for a machine.
 - No personal data: no user names, home directories, machine names or names of any agent.
-  `docs/PERSONAL-DATA.md` states the rule whole, and the repository's test reads every tracked file for it.
+  `docs/PERSONAL-DATA.md` states the rule whole, and the testbed's `personal-data` check reads every tracked
+  file for it.
 
 ## Layout
 

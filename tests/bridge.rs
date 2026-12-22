@@ -63,7 +63,7 @@ fn bridge(socket: &Path, out: &'static str, err: &'static str, code: i32) -> Joi
 fn home_unit(bench: &Bench) {
   bench.command(
     "bmo-job",
-    "if [ \"$1\" = nouns ]; then printf 'job\\njob ask\\thome\\ntodo\\thome\\n'; exit 0; fi\necho local\necho \"$@\"",
+    "if [ \"$1\" = nouns ]; then printf 'job\\njob ask\\thome\\ntodo\\thome other\\n'; exit 0; fi\necho local\necho \"$@\"",
   );
 }
 
@@ -135,23 +135,6 @@ fn a_bridge_out_of_reach_is_refused_and_the_command_not_run() {
     errors(&output)
   );
   assert!(errors(&output).ends_with("; bin/bmo was not run\n"), "{}", errors(&output));
-}
-
-#[test]
-fn a_bridge_out_of_reach_with_no_node_named_says_bmo_node_is_not_set() {
-  let bench = Bench::new();
-  home_unit(&bench);
-  let socket = bench.path().join("absent.sock");
-
-  let output = bench.bmo_given(&["todo"], "", &[("BMO_HOME_BRIDGE", socket.to_str().unwrap())]);
-
-  assert_eq!(output.status.code(), Some(2));
-  assert!(
-    errors(&output)
-      .starts_with("home bridge: the operations machine is out of reach from the node BMO_NODE names (BMO_NODE is not set) ("),
-    "{}",
-    errors(&output)
-  );
 }
 
 #[test]

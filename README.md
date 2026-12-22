@@ -24,5 +24,4 @@ repository is tested, checked, built and deployed), `install.toml` (what install
 |---|---|
 | `docs/api.md` | The fixed API: how unit commands are found and declare their nouns, how a command is resolved and handed on, what `bmo` answers itself, and the home bridge |
 | `docs/boundary.md` | Where the boundary stands: it points to the fixed API in `docs/api.md`, for the units that name this repository's boundary document |
-| `docs/inventory.md` | What this repository takes from the single repository it was split out of, and what it leaves to the units |
 | `docs/PERSONAL-DATA.md` | What personal data never goes into this repository, what to write instead, and the testbed's check that reads every tracked file for it |
