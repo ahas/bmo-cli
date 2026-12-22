@@ -5,6 +5,5 @@ mod support;
 
 mod bridge;
 mod dispatch;
-mod relations;
 mod road;
 mod tool_use;

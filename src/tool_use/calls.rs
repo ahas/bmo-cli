@@ -1,4 +1,4 @@
-//! The tool host's calls face (`docs/api.md`, 「Asynchronous calls」): a call asked of the host, which keeps its
+//! The tool host's calls face (`docs/api.md`, 「Asynchronous: the tool host keeps the call」): a call asked of the host, which keeps its
 //! record and runs it, and the records it answers back. Nothing of a call is written in the caller's file system.
 
 use std::path::Path;
@@ -16,32 +16,20 @@ pub struct Calls {
 }
 
 impl Calls {
-  /// The calls face the caller reaches, or none where it holds no tool session token.
-  pub fn found(root: &Path) -> Option<Self> {
-    let token = ground::variable("BMO_MCP_TOKEN")?;
+  /// The calls face the caller reaches, or why not where it holds no tool session token.
+  pub fn found(root: &Path) -> Result<Self, String> {
+    let token = ground::variable("BMO_MCP_TOKEN").ok_or(
+      "the calls kept are read from an agent's session, and this shell holds none (BMO_MCP_TOKEN is not set)",
+    )?;
     let port = ground::published("BMO_MCP_HOST_PORT", root, "env/pocket.env")
       .unwrap_or_else(|| DEFAULT_PORT.to_owned());
     let agent = super::road::agent(ureq::Agent::config_builder().http_status_as_error(false));
 
-    Some(Self {
+    Ok(Self {
       base: format!("http://127.0.0.1:{port}"),
       token,
       agent,
     })
-  }
-
-  /// Whether the host serves the calls face: a `GET /use` is answered where it does, and a host older than the
-  /// face answers no route at all.
-  pub fn served(&self) -> Result<bool, String> {
-    let status = self
-      .agent
-      .get(&format!("{}/use", self.base))
-      .header("Authorization", format!("Bearer {}", self.token))
-      .call()
-      .map_err(|why| format!("the tool host at {} is out of reach: {why}", self.base))?
-      .status();
-
-    Ok(status.is_success())
   }
 
   /// The call `asked` started by the host: its id and state.

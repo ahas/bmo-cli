@@ -42,7 +42,7 @@ mkdir -p "$HOME/.local/bin"
 ln -sfn "$HOME/.local/share/bmo-cli/deploy/bin/bmo" "$HOME/.local/bin/bmo"
 '''
 
-# The key `bmo` calls the units that take keys under (the receiver's wake), made once and left as it stands.
+# The key `bmo receiver` calls the receiver under, made once and left as it stands.
 [[deploy.step]]
 id = "identity"
 phase = "before-flip"

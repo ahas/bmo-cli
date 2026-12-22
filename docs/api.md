@@ -125,8 +125,8 @@ handed whole to the operations machine, and what comes back is the run's own.
 `bmo use` reaches one hosted tool: it asks the tool host's toolbook what the tool is, calls it, and answers what
 it said, either at once or, run by the tool host, by waking the asking agent once it is done. It also lists
 the tools it reaches and describes one, so a caller finds a tool and reads how to fill its arguments through `use`
-alone. The tool host's own documents state the toolbook and the tools face; the receiver's state the instruction
-route. `use` calls each across that published contract and reads nothing else of theirs.
+alone. The tool host's own documents state the toolbook and the tools face. `use` calls it across that published
+contract and reads nothing else of the tool host's.
 
 | Asked | What it does |
 |---|---|
@@ -156,7 +156,8 @@ route. `use` calls each across that published contract and reads nothing else of
 - **A call is made from an agent's session.** Where no token is set, a call of a tool, synchronous or `--async`, is
   refused before the host is asked: `use` says on standard error that a tool is called from an agent's session and
   that the shell holds none in `BMO_MCP_TOKEN`, names `bmo use <tool> --describe` as what it can read here and the
-  agent's session as where the call is made, and ends with 2.
+  agent's session as where the call is made, and ends with 2. `--list` and `--status` with no token say that the
+  calls kept are read from an agent's session, and end with 2.
 - **The data root** is `BMO_DATA_DIR`, else `.local/share/bmo/data` in the home directory `HOME` names. Where
   neither variable is set, `use` says on standard error that the data root is named by neither and ends with 2.
 - **The tool is resolved first with `describe`,** read by its structured content alone: `reachedBy` names which of
@@ -205,133 +206,35 @@ route. `use` calls each across that published contract and reads nothing else of
   - a host out of reach, by the code `unreachable`;
   - a `describe` or `list` answer without the structured content stated above, by the code `unread`.
 - **Exit codes:** 0 where the tool, or the toolbook asked by `--tools` or `--describe`, answered, 1 where the call
-  was refused, 2 where the words could not be read or a call was asked with no token.
+  was refused, 2 where the words could not be read, where a call, a list or a status was asked with no token,
+  or where a list or a status was not answered.
 
 ### Asynchronous: the tool host keeps the call
 
 - **`--async` resolves the tool as a synchronous call does,** so an unknown tool is refused at once, then asks the
   tool host to keep and run the call: the host takes the request over its calls face (`POST /use` on the tools
   face, under the caller's own token, as the tool host's documents state it), keeps the record, runs the call
-  under the caller's session and wakes the agent through the receiver. The caller's shell writes nothing outside
-  its workspace, so a shell under a file sandbox asks as any other does.
+  under the caller's session and wakes the agent. The caller's shell writes nothing, so a shell under a file
+  sandbox asks as any other does.
 - **The answer on standard output** is the host's: one JSON object `{id, state, record}`, the call's id, its state
   and where the host keeps the record. The caller's turn goes on; the answer comes as a wake.
-- **A host that serves no calls face** — one older than the face, which answers no route at `GET /use` — leaves
-  the caller to keep the call itself: the record stands in the caller's workspace, under `.bmo/use/` in the
-  directory the command was run from, and the call is started as a unit of its own as 「The caller's own unit」
-  states. `--status` and `--list` read those records where the host serves no face. Where the directory the
-  command runs in cannot be read and `BMO_USE_RECORD_DIR` names no folder, `use` keeps nothing and says so.
 - **A call the host refuses** — an unknown tool, a body it does not read, a host out of reach — is said on
-  standard error and `use` ends with 1, and nothing is kept.
-- **The id** is the tool's namespace and name joined by `-`, every character but a letter, a digit, `_` and `-`
-  made `-`, then `-` and eight hexadecimal digits drawn afresh. A call the caller keeps itself is `bmo-use-<id>`.
+  standard error and `use` ends with 1.
 - **`--memory <words>`** is what the caller wants handed back with the answer: what it was waiting for and what it
   meant to do next. It is carried in the request and in the wake.
 - **Whom the wake is for:** the room `--room` names, else `BMO_TURN_CHAT`; the agent `--agent` names, else
-  `BMO_TURN_AGENT`; the road `--via` before the first word names, else `BMO_TURN_VIA`. Each is left out where none
-  is named, and the receiver chooses as its route states.
-- **A write the shell's sandbox refused** is said with what refused it: the error names the shell's file sandbox,
-  the workspace it allows and the path the record was to stand in, so a caller tells a sandbox from a mode bit.
-
-### The caller's own unit
-
-- **The road of a shell whose host serves no calls face,** and of the records a caller keeps itself: the request is
-  kept before the unit starts, the unit is `bmo-use-<id>`, and its answer and end are kept in the same record
-  folder, which the wake names as the answer's path there.
-- **The unit** is started with `systemd-run --user --unit=bmo-use-<id> --collect --quiet`, then its last word
-  as `--property=ExecStopPost=<bmo> use --ended <id>`, each variable below set with `--setenv`, and runs the same
-  `bmo` binary as `use --run <id>`; `--run`, `--ended` and `--wake` are words for the units alone. It is handed
-  `BMO_DATA_DIR`, the data root resolved, `BMO_USE_RECORD_DIR`, the record folder, and, by name from the caller's
-  environment where they are set, `BMO_MCP_TOKEN`, `BMO_MCP_HOST_PORT`, `RECEIVER_ADDRESS`, `RECEIVER_TOKEN`,
-  `BMO_USE_WAKE_TRY_MS` and `BMO_USE_WAKE_RETRY_MS`; no token stands on its command line.
-- **It runs until the call ends,** however long that takes: no span of `bmo`'s or of systemd's stops it. A
-  `--max-seconds` still given is read and has no effect.
-- **The record is a folder,** `<record dir>/<id>/`, readable by the user alone, the record dir being the host's
-  `use/` under its data root or the caller's own `.bmo/use/` in its workspace:
-  - `request.json`, written before the unit starts: `id`, `tool`, `reachedBy` (`call` or `act`), `arguments`,
-    `memory`, `room`, `agent`, `via`, `unit` and `startedAt`;
-  - `answer.json`, once the call ends: the tool's result as the host answered it, or the refusal or the failure as
-    `{code, error}`;
-  - `end.json`, once the answer is kept: `endedAt`, `state` (`done`, `refused`, `failed` or `lost`), `summary`,
-    and `wake`, which reads `{pending: true, tries}` while the wake is owed, with `error`, the reason the last try
-    failed, once one has, and `{id}`, the instruction's id, once the receiver queued it;
-  - `lock`, an empty file locked by whichever process keeps the record at that moment: the shell starting the
-    unit until it started, the run from keeping its answer until its wake is queued, the last word, a wake's own
-    unit, and a settling (「Settling the records」). A record locked by another process is passed over.
-- **The run calls the tool as a synchronous call does,** through the proxy the request names; a run with no
-  token is refused by the code `unauthorized`. A refusal is its answer and ends it as `refused`. The run keeps its
-  answer, then its end with the wake owed, then wakes the agent as 「The wake」 states, and the unit runs on until
-  the receiver queued the wake.
-- **The unit's last word, `use --ended <id>`,** runs whenever the unit stops, however it stopped. Where the run
-  kept its end and its wake was queued, it does nothing. Where no end stands, the run died before it ended:
-  stopped, killed, or failed outside the call. The last word then keeps the failure as the answer,
-  `{code: "failed", error}`, where no answer stands, and keeps the end as `failed`, its wake owed; its `error`
-  names how the unit ended, by the service result, exit code and exit status systemd hands it. Either way, an
-  owed wake, the one a run stopped while retrying left included, is tried once; where it is still owed it is
-  handed to a wake's own unit, so no agent is left waiting on a unit that is gone. A last word that could neither
-  queue the wake nor start that unit ends with 1, the wake left owed for the next settling.
-- **A wake's own unit** is `bmo-use-<id>-wake`, started as the call's unit is but with no last word, running
-  `use --wake <id>`: it waits for the record's lock, then tries an owed wake until the receiver queues it, keeping
-  the end after every try, and does nothing where the wake was queued already.
-- **The token a unit carries is the caller's, as it stood when `use --async` was asked.** `use` issues none and
-  refreshes none, and keeps none on disk. The host checks it when the call reaches it, and what the record's tools
-  keep for a call ends with the record, so the token must stand for the unit's whole run. A tool session issued
-  with an expiry lapses then; one issued without stands until its issuer revokes it, as an issuer does when the
-  program carrying it is replaced. An issuer that hands a session `use` therefore stands it until it is revoked;
-  a unit whose token lapsed or was revoked first is refused by the code `unauthorized`, or dies under its call and
-  ends as `failed`, and the agent is woken with either.
-
+  `BMO_TURN_AGENT`; the road `--via` before the first word names, else `BMO_TURN_VIA`. Each is left out of the
+  request where none is named.
 ### The wake
 
-- **The host wakes the agent through the receiver's `POST /instructions`,** at `RECEIVER_ADDRESS` with
-  `RECEIVER_TOKEN`, else the two the data root's `env/receiver.env` names, once the answer is kept; the host's own
-  documents state how it keeps the wake owed. The bearer is the key `bmo` holds, the data root's
-  `env/identity/cli.token`, and once more `RECEIVER_TOKEN` where the receiver refuses the key 401 or 403; the token
-  alone where no key stands. The receiver asks the account service whether `service:cli` may queue an instruction,
-  and `relations.toml` names what `bmo` needs in the files of the units it calls. A call the caller keeps itself wakes as its unit's
-  run kept its answer and its end, with the same body. The instruction is a fact, queued in the room for the agent as a job's end
-  is:
-  - `agentName`, `room` and `via` as above;
-  - `said.fact`: `use`, the id; `tool`; `state`; `summary`; and `memory`, and, for a call the caller keeps,
-    `answer`, the path of `answer.json` there;
-  - `sort` `use-ended` and `summary`, the one-line summary;
-  - no `kind`, so no wake replaces another, and no expiry, events, ride or run.
-- **The summary** is one line: ``<tool> answered: <first line of its first text>``, ``<tool> was refused:
-  <code>: <why>``, ``<tool> failed: <why>`` or ``<tool> was lost: <why>``, cut to 160 characters.
-- **A wake is owed until the receiver queues it.** For a call the caller keeps, the end is kept with its wake
-  pending before the wake is first tried. A try that does not queue it is tried again: a refusal, a receiver out
-  of reach or named nowhere, a connection cut and a try left unanswered for thirty seconds, or what
-  `BMO_USE_WAKE_TRY_MS` names, all alike, the wait between tries doubling from a second, or what
-  `BMO_USE_WAKE_RETRY_MS` names, to a minute; a value in either that is no whole number ends the call with exit 2,
-  naming it. The end is kept after every try. A wake whose queuing answer was
-  lost is tried again, so the receiver may queue it twice; it is never left untold.
-
-### Settling the records
-
-- **The records a caller keeps itself are settled before `use` reads or adds to them:** by `--async` where it
-  keeps the call itself, and by `--list` and `--status` where the host serves no calls face, each over the record
-  folder it reads. The data root's `use/` is passed over: the records there are the host's, and the host's own
-  documents state how it settles them.
-- **A record with no end whose unit stands nowhere,** neither active nor starting nor stopping, as where the
-  machine restarted under it, is ended `lost`: the answer `{code: "lost", error}` where none stands, its summary
-  ``<tool> was lost: <why>``, and its wake owed.
-- **Every owed wake is handed to a wake's own unit** (「The caller's own unit」), the one a unit or the receiver
-  restarted under included. An end whose `wake` holds no `id` is owed.
-- **A record whose lock another process holds is passed over,** since that process keeps it. A settling that
-  could not start a wake's unit says so on standard error and leaves the wake owed for the next one; what `use`
-  was asked goes on either way.
+The tool host keeps the call and wakes the agent once it is done; its documents state how.
 
 ### Reading the records
 
 - **`bmo use --list`** asks the host's `GET /use` and writes each call, oldest first, one a line: its id, its state
-  and its tool, separated by two spaces. Where the host serves no calls face it reads the records the caller keeps
-  itself.
-- **`bmo use --status <id>`** asks the host's `GET /use/{id}` and writes the record as a JSON object: the request's
-  fields, `state`, and where it ended, `endedAt`, `summary` and `wake`; a caller's own record adds `answer`, the
-  path of `answer.json`. An id the host does not hold, or a record that stands nowhere, ends with 2.
-- **A record's state** is its end's where `end.json` stands; else `running` while the host runs it, or while its
-  unit is active, starting or stopping for a call the caller keeps; and `lost` once it runs neither, as where the
-  machine restarted under it, which a settling then keeps as its end.
+  and its tool, separated by two spaces.
+- **`bmo use --status <id>`** asks the host's `GET /use/{id}` and writes the record the host answers as a JSON
+  object. An id the host does not hold ends with 2.
 
 ### Waiting is the caller's, not the tool's
 
@@ -343,9 +246,7 @@ route. `use` calls each across that published contract and reads nothing else of
   holds; **a long call** is any tool run asynchronously, a draw that announces its result in a later turn
   among them. Each wakes the agent once, as 「The wake」 states, with the tool's answer and the `--memory` it was
   given; a repeating reminder is the next one set by the turn its wake opens.
-- **A wait of any length** is the same call: the unit runs until the tool answers.
-- **Cancelling one** is stopping its unit, `bmo-use-<id>`; its last word keeps the end as `failed` and wakes the
-  agent with it, so the agent learns the wait is gone.
+- **A wait of any length** is the same call: the host runs it until the tool answers.
 
 ## Where `bmo` stands
 
@@ -363,9 +264,8 @@ route. `use` calls each across that published contract and reads nothing else of
 - **No per-unit command list.** Each unit's own document names the words its command carries; `bmo` serves a
   noun only where the unit declares it, and the git rule only where the unit command stands.
 - **No call to a unit's service but the tool verb's.** `bmo` calls no unit's route but the tool host's tools
-  face and the receiver's instruction route, both for `use`, and reads no unit's code, tables or files; of the
-  data root it reads only the env files those two units publish for their callers and its own key, and writes
-  only its own `use/` folder.
+  face, for `use`, and reads no unit's code, tables or files; of the data root it reads only the env file the
+  tool host publishes for its callers, and writes nothing there.
 - **No settings of its own.** `bmo` keeps no settings file; a unit reads what its own settings name, and the tool
   verb reads the variables and env files 「The tool verb」 names.
 - **No alias table.** An alias is served only where a unit declares it as a noun or the git rule reaches it.

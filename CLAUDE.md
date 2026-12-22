@@ -16,13 +16,13 @@ These rules hold every change to this repository.
 
 - **`bmo` holds no API and runs no service.** It finds the unit that carries a command and hands the
   command to it. It never reads another unit's code, tables or files.
-- **Its one verb, `use`, reaches a hosted tool** across the tool host's and the receiver's published APIs, as
-  `docs/api.md` states in 「The tool verb」; it is the only place `bmo` calls a unit's route.
+- **Its one verb, `use`, reaches a hosted tool** across the tool host's published API, as `docs/api.md` states
+  in 「The tool verb」; it is the only place `bmo` calls a unit's route.
 - **Dependencies:** crates from the registry, and among other repositories only the base libraries
-  `bmo-chat`, `bmo-chat-client` and `bmo-ui`. The tool verb reaches a hosted tool and the receiver over
-  HTTP, on the road bmo-app-sdk's `docs/transport.md` gives them, read by `src/tool_use/road.rs`: that
-  crate is not depended on, since its client tree re-resolves this repository's shared-version lock.
-  The testbed's `dependencies` check holds this.
+  `bmo-chat`, `bmo-chat-client` and `bmo-ui`. The tool verb reaches a hosted tool over HTTP, on the road
+  bmo-app-sdk's `docs/transport.md` gives it, read by `src/tool_use/road.rs`: that crate is not depended on,
+  since its client tree re-resolves this repository's shared-version lock. The testbed's `dependencies` check
+  holds this.
 - **No lookup table standing in for polymorphism.** What differs per unit belongs to that unit: its
   command declares its own nouns, and a module carrying a unit's commands stands on its own.
 - **No hand-written parser for a general format.** TOML, JSON, command lines and their kin are read by

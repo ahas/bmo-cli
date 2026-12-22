@@ -34,15 +34,3 @@ pub fn published(name: &str, root: &Path, file: &str) -> Option<String> {
       .filter(|value| !value.is_empty())
   })
 }
-
-/// The namespace `bmo` calls other units under.
-pub const NAMESPACE: &str = "cli";
-
-/// The key `bmo` calls under: the file `env/identity/cli.token` of the data root, trimmed, where it stands and is
-/// not blank. A unit that takes keys asks the account service whom the key belongs to.
-pub fn own_key(root: &Path) -> Option<String> {
-  std::fs::read_to_string(root.join("env/identity").join(format!("{NAMESPACE}.token")))
-    .ok()
-    .map(|key| key.trim().to_owned())
-    .filter(|key| !key.is_empty())
-}

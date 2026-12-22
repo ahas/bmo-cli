@@ -30,7 +30,6 @@ impl Refusal {
 /// answered.
 #[derive(Debug, Clone)]
 pub struct Described {
-  pub tool: String,
   pub reached_by: String,
   pub input: Value,
   pub shape: Value,
@@ -98,7 +97,6 @@ impl Toolbook {
       .ok_or_else(|| Refusal::new("unread", format!("describe named neither call nor act for {tool}")))?;
 
     Ok(Described {
-      tool: tool.to_owned(),
       reached_by,
       input: shape["input"].clone(),
       shape,
@@ -214,8 +212,8 @@ pub fn refusal_of(result: &Value) -> Option<Refusal> {
   })
 }
 
-/// Each content piece's text, where every piece is text.
-pub fn texts(result: &Value) -> Option<Vec<String>> {
+// Each content piece's text, where every piece is text.
+fn texts(result: &Value) -> Option<Vec<String>> {
   result["content"]
     .as_array()?
     .iter()

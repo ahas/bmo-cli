@@ -1,7 +1,6 @@
-//! A stand-in tool host and a stand-in receiver on the loopback address, each answering the requests the tool
-//! verb makes and keeping every request it was sent.
+//! A stand-in tool host on the loopback address, answering the requests the tool verb makes and keeping every
+//! request it was sent.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
@@ -10,14 +9,6 @@ use tiny_http::{Header, Response, Server};
 
 /// The token the stand-in tool host takes.
 pub const SESSION_TOKEN: &str = "session-token";
-/// The token the stand-in receiver takes.
-pub const RECEIVER_TOKEN: &str = "receiver-token";
-/// The key `bmo` calls under, which the stand-in receiver takes beside its own token, as the receiver does
-/// while both stand.
-pub const CLI_KEY: &str = "key-of-cli";
-/// The instruction id the stand-in receiver answers.
-pub const INSTRUCTION: i64 = 7;
-
 /// A request a stand-in was sent: its method, path, bearer header and JSON body.
 #[derive(Debug, Clone)]
 pub struct Sent {
@@ -38,29 +29,14 @@ impl StandIn {
   pub fn sent(&self) -> Vec<Sent> {
     self.sent.lock().unwrap().clone()
   }
-
-  /// The address it is reached at.
-  pub fn address(&self) -> String {
-    format!("http://127.0.0.1:{}", self.port)
-  }
 }
 
 /// A tool host whose toolbook holds `web/read` (a read answering text), `web/shape` (a read answering
 /// structured content) and `bmo/say` (an act), lists them, narrowed by a query naming `say`, and refuses every
 /// other tool and every other token. A request with no token is read with no session: listed and described as
-/// one with the token is, marked so, and refused every call.
+/// one with the token is, marked so, and refused every call. A call asked of its calls face is kept and
+/// answered, its record readable back.
 pub fn tool_host() -> StandIn {
-  serve(|sent| match (sent.method.as_str(), sent.path.as_str()) {
-    // A host older than the calls face answers no route there.
-    ("POST" | "GET", path) if path.starts_with("/use") => {
-      (404, json!({ "code": "no-route", "error": "no route answers this" }))
-    }
-    _ => toolbook_answer(sent),
-  })
-}
-
-// A tool host whose calls face answers: a call asked is kept and answered, its record readable back.
-pub fn tool_host_with_calls() -> StandIn {
   let kept: Arc<Mutex<Vec<Value>>> = Arc::new(Mutex::new(Vec::new()));
   let held = Arc::clone(&kept);
 
@@ -167,38 +143,6 @@ fn sessionless_answer(sent: &Sent) -> (u16, Value) {
   }
 
   answered
-}
-
-/// A receiver that queues every instruction it is sent with its token as instruction 7.
-pub fn receiver() -> StandIn {
-  serve(receiver_answer)
-}
-
-/// A receiver that refuses the first `refusals` requests it is sent, as one restarting does, then answers as
-/// `receiver` does.
-pub fn receiver_refusing_first(refusals: usize) -> StandIn {
-  let answered = AtomicUsize::new(0);
-
-  serve(move |sent| {
-    if answered.fetch_add(1, Ordering::SeqCst) < refusals {
-      return (503, json!({ "code": "unavailable", "error": "the receiver is restarting" }));
-    }
-
-    receiver_answer(sent)
-  })
-}
-
-// The receiver's own answer to a request.
-fn receiver_answer(sent: &Sent) -> (u16, Value) {
-  match (sent.method.as_str(), sent.path.as_str()) {
-    _ if sent.bearer != format!("Bearer {RECEIVER_TOKEN}")
-      && sent.bearer != format!("Bearer {CLI_KEY}") =>
-    {
-      (401, json!({ "code": "unauthorized", "error": "the token is missing or wrong" }))
-    }
-    ("POST", "/instructions") => (201, json!({ "id": INSTRUCTION })),
-    _ => (404, json!({ "code": "no-route", "error": "no route answers this" })),
-  }
 }
 
 // A tool described as the toolbook describes one: its text, and the tool's shape as structured content.
