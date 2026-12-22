@@ -5,17 +5,19 @@
 pub mod calls;
 pub mod described;
 pub mod ground;
-pub mod road;
+mod host;
+mod road;
 pub mod toolbook;
 
 use std::ffi::OsString;
-use std::path::Path;
 use std::process::ExitCode;
 
 use clap::Parser;
 use serde_json::json;
 
-use self::toolbook::{Refusal, Toolbook};
+use self::host::Host;
+use self::toolbook::Refusal;
+use crate::answer::not_started;
 
 /// The words `bmo use` reads.
 #[derive(Parser, Debug)]
@@ -81,26 +83,28 @@ pub fn run(words: &[OsString], via: Option<&str>) -> ExitCode {
     Ok(root) => root,
     Err(why) => return unread(&why),
   };
+
+  let host = Host::found(&root);
+
   if line.list {
-    return listed(&root);
+    return listed(&host);
   }
 
   if let Some(id) = &line.status {
-    return status(&root, id);
+    return status(&host, id);
   }
 
   if line.tools {
-    return tools(&root, line.query.as_deref());
+    return tools(&host, line.query.as_deref());
   }
 
   let tool = line.tool.clone().unwrap_or_default();
-  let book = Toolbook::found(&root);
 
-  if let Some(why) = book.uncallable(&tool).filter(|_| !line.describe) {
+  if let Some(why) = host.uncallable(&tool).filter(|_| !line.describe) {
     return unread(&why);
   }
 
-  let described = match book.describe(&tool) {
+  let described = match host.describe(&tool) {
     Ok(described) => described,
     Err(refusal) => return refused(&tool, &refusal),
   };
@@ -121,7 +125,7 @@ pub fn run(words: &[OsString], via: Option<&str>) -> ExitCode {
   };
 
   if !line.asynchronous {
-    return match book.call(&tool, &described.reached_by, arguments) {
+    return match host.call(&tool, &described.reached_by, arguments) {
       Ok(result) => match toolbook::refusal_of(&result) {
         Some(refusal) => refused(&tool, &refusal),
         None => {
@@ -145,7 +149,7 @@ pub fn run(words: &[OsString], via: Option<&str>) -> ExitCode {
     "via": via.map(str::to_owned).or_else(|| ground::variable("BMO_TURN_VIA")),
   });
 
-  match calls::Calls::found(&root).and_then(|calls| calls.start(&asked)) {
+  match host.start(&asked) {
     Ok(answer) => {
       println!("{}", serde_json::to_string_pretty(&answer).unwrap_or_default());
 
@@ -156,10 +160,8 @@ pub fn run(words: &[OsString], via: Option<&str>) -> ExitCode {
 }
 
 // The tools the toolbook lists, one a line: the full name, the proxy reaching it and its first sentence.
-fn tools(root: &Path, query: Option<&str>) -> ExitCode {
-  let book = Toolbook::found(root);
-
-  match book.list(query) {
+fn tools(host: &Host, query: Option<&str>) -> ExitCode {
+  match host.tools(query) {
     Ok(listing) => {
       if listing.sessionless {
         eprintln!("bmo: use: {}", toolbook::SESSIONLESS);
@@ -193,8 +195,8 @@ fn listed_tools(listed: &[toolbook::Listed], query: Option<&str>) -> ExitCode {
 }
 
 // Every call the tool host keeps, one a line: its id, its state and its tool.
-fn listed(root: &Path) -> ExitCode {
-  match calls::Calls::found(root).and_then(|calls| calls.list()) {
+fn listed(host: &Host) -> ExitCode {
+  match host.calls() {
     Ok(answer) => {
       for call in answer["items"].as_array().into_iter().flatten() {
         println!(
@@ -212,8 +214,8 @@ fn listed(root: &Path) -> ExitCode {
 }
 
 // One call the tool host keeps, as JSON.
-fn status(root: &Path, id: &str) -> ExitCode {
-  match calls::Calls::found(root).and_then(|calls| calls.one(id)) {
+fn status(host: &Host, id: &str) -> ExitCode {
+  match host.one(id) {
     Ok(call) => {
       println!("{}", serde_json::to_string_pretty(&call).unwrap_or_default());
 
@@ -221,13 +223,6 @@ fn status(root: &Path, id: &str) -> ExitCode {
     }
     Err(why) => unread(&why),
   }
-}
-
-// A call that could not be started, and why.
-fn not_started(tool: &str, why: &str) -> ExitCode {
-  eprintln!("bmo: `{tool}` could not be started: {why}");
-
-  ExitCode::from(1)
 }
 
 // A call refused, by its code and why.

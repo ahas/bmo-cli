@@ -44,8 +44,8 @@ pub fn unanswered(name: &str, bound: Duration) {
   );
 }
 
-/// A unit command that could not be started.
-pub fn not_started(name: &str, why: &std::io::Error) -> ExitCode {
+/// A unit command, or a tool's call, that could not be started.
+pub fn not_started(name: &str, why: &dyn std::fmt::Display) -> ExitCode {
   eprintln!("bmo: `{name}` could not be started: {why}");
 
   ExitCode::from(1)

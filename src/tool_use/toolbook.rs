@@ -1,14 +1,9 @@
 //! The tool host's toolbook, asked over the tools face: a tool described, then called with `call` or `act`,
 //! under the caller's own tool session (docs/api.md, 「The tool verb」).
 
-use std::path::Path;
-
 use serde_json::{Map, Value, json};
 
-use super::ground;
-
-/// The tools face's port where neither the environment nor the data root names one.
-pub const DEFAULT_PORT: &str = "3290";
+use super::host::Host;
 
 /// Why a call did not answer: a stable code and the sentence that goes with it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -50,40 +45,7 @@ pub struct Listing {
   pub sessionless: bool,
 }
 
-/// The toolbook the caller reaches: under its own tool session where it holds one, else read with no session.
-pub struct Toolbook {
-  url: String,
-  token: Option<String>,
-  agent: ureq::Agent,
-}
-
-impl Toolbook {
-  /// The toolbook the caller reaches: its token from `BMO_MCP_TOKEN`, none where it is not set, and its port from
-  /// `BMO_MCP_HOST_PORT`, else from the data root's `env/pocket.env`, else the default.
-  pub fn found(root: &Path) -> Self {
-    let port = ground::published("BMO_MCP_HOST_PORT", root, "env/pocket.env")
-      .unwrap_or_else(|| DEFAULT_PORT.to_owned());
-    let agent = super::road::agent(ureq::Agent::config_builder().http_status_as_error(false));
-
-    Self {
-      url: format!("http://127.0.0.1:{port}/mcp/toolbook"),
-      token: ground::variable("BMO_MCP_TOKEN"),
-      agent,
-    }
-  }
-
-  /// Why `tool` is not called from here, where the caller holds no tool session: a tool is called from an
-  /// agent's session, and a shell with none reads its manual alone.
-  pub fn uncallable(&self, tool: &str) -> Option<String> {
-    self.token.is_none().then(|| {
-      format!(
-        "`{tool}` was not called: a tool is called from an agent's session, and this shell holds none \
-         (BMO_MCP_TOKEN is not set); read it here with `bmo use {tool} --describe`, and call it from an agent's \
-         session"
-      )
-    })
-  }
-
+impl Host {
   /// `tool` as `describe` answers it, read by its structured content.
   pub fn describe(&self, tool: &str) -> Result<Described, Refusal> {
     let result = self.ask("describe", json!({ "tool": tool }))?;
@@ -104,7 +66,7 @@ impl Toolbook {
   }
 
   /// The tools `list` answers, narrowed by `query` where one is given, read by its structured content.
-  pub fn list(&self, query: Option<&str>) -> Result<Listing, Refusal> {
+  pub fn tools(&self, query: Option<&str>) -> Result<Listing, Refusal> {
     let asked = query.map_or_else(|| json!({}), |query| json!({ "query": query }));
     let result = self.ask("list", asked)?;
 
@@ -152,14 +114,15 @@ impl Toolbook {
       "method": "tools/call",
       "params": { "name": name, "arguments": arguments },
     });
-    let mut asked = self.agent.post(&self.url).header("Accept", "application/json, text/event-stream");
+    let url = format!("{}/mcp/toolbook", self.base);
+    let mut asked = self.agent.post(&url).header("Accept", "application/json, text/event-stream");
 
     if let Some(token) = &self.token {
       asked = asked.header("Authorization", format!("Bearer {token}"));
     }
 
     let mut response = asked.send_json(&request).map_err(|why| {
-      Refusal::new("unreachable", format!("the tool host at {} is out of reach: {why}", self.url))
+      Refusal::new("unreachable", format!("the tool host at {url} is out of reach: {why}"))
     })?;
     let status = response.status();
     let body: Value = response.body_mut().with_config().limit(u64::MAX).read_json().map_err(|why| {

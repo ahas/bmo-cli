@@ -1,6 +1,7 @@
-//! A stand-in tool host on the loopback address, answering the requests the tool verb makes and keeping every
+//! A stand-in tool host on the loopback address or a Unix socket, answering the requests the tool verb makes and keeping every
 //! request it was sent.
 
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::thread;
 
@@ -37,10 +38,24 @@ impl StandIn {
 /// one with the token is, marked so, and refused every call. A call asked of its calls face is kept and
 /// answered, its record readable back.
 pub fn tool_host() -> StandIn {
+  let server = Server::http("127.0.0.1:0").unwrap();
+  let port = server.server_addr().to_ip().unwrap().port();
+
+  serve(server, port, host_answer())
+}
+
+/// The same host on the socket standing beside `port` in `folder`.
+pub fn tool_host_beside(folder: &Path, port: u16) -> StandIn {
+  let server = Server::http_unix(&folder.join(format!("{port}.sock"))).unwrap();
+
+  serve(server, port, host_answer())
+}
+
+fn host_answer() -> impl Fn(&Sent) -> (u16, Value) + Send + 'static {
   let kept: Arc<Mutex<Vec<Value>>> = Arc::new(Mutex::new(Vec::new()));
   let held = Arc::clone(&kept);
 
-  serve(move |sent| match (sent.method.as_str(), sent.path.as_str()) {
+  move |sent: &Sent| match (sent.method.as_str(), sent.path.as_str()) {
     ("POST", "/use") if sent.bearer == format!("Bearer {SESSION_TOKEN}") => {
       let named = sent.body["tool"].as_str().unwrap_or("tool").replace('/', "-");
       let id = format!("{named}-00000007");
@@ -64,7 +79,7 @@ pub fn tool_host() -> StandIn {
       }
     }
     _ => toolbook_answer(sent),
-  })
+  }
 }
 
 // The toolbook's own answer to a request on the tools face.
@@ -172,10 +187,8 @@ fn failed(text: &str) -> Value {
   json!({ "content": [{ "type": "text", "text": text }], "isError": true })
 }
 
-// A server on a free loopback port answering each request with `answer`, keeping each request.
-fn serve(answer: impl Fn(&Sent) -> (u16, Value) + Send + 'static) -> StandIn {
-  let server = Server::http("127.0.0.1:0").unwrap();
-  let port = server.server_addr().to_ip().unwrap().port();
+// `server` answering each request with `answer`, keeping each request.
+fn serve(server: Server, port: u16, answer: impl Fn(&Sent) -> (u16, Value) + Send + 'static) -> StandIn {
   let sent = Arc::new(Mutex::new(Vec::new()));
   let kept = Arc::clone(&sent);
 
