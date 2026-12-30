@@ -6,7 +6,7 @@ name = "bmo-cli"
 languages = ["cargo"]
 
 [check]
-quick = ["layout", "dependencies", "korean", "dashes", "cargo-profile", "shared-versions", "personal-data"]
+quick = ["layout", "dependencies", "korean", "dashes", "cargo-profile", "shared-versions", "personal-data", "tailored"]
 # The one address docs/PERSONAL-DATA.md allows.
 personal_data_allowed = ["dev@ahas.io"]
 # The text a person reads: the literals of the binary.
